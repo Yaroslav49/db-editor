@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TuiButton, TuiDialogContext } from '@taiga-ui/core';
 import { injectContext } from '@taiga-ui/polymorpheus';
-import { DialogAuthorizationService } from '../dialog-authorization/dialog-authorization.service';
+import { DialogAuthorizationService } from '../../../shared/services/dialog-authorization.service';
 import { RegisterData } from '../../../shared/model/auth/register.model';
 
 @Component({

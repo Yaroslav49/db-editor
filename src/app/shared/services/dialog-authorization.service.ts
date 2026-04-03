@@ -1,8 +1,7 @@
 import { Injectable } from "@angular/core";
 import { tuiDialog } from "@taiga-ui/core";
-import { AuthorizationComponent } from "../authorization/authorization.component";
-import { RegistrationComponent } from "../registration/registration.component";
-import { Observable } from "rxjs";
+import { AuthorizationComponent } from "../../pages/welcome-page/authorization/authorization.component";
+import { RegistrationComponent } from "../../pages/welcome-page/registration/registration.component";
 
 @Injectable({ providedIn: 'root' })
 export class DialogAuthorizationService {
@@ -23,5 +22,4 @@ export class DialogAuthorizationService {
    public showRegisterDialog(): void {
       this.registerDialog().subscribe();
    }
-
 }

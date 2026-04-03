@@ -4,7 +4,7 @@ import { TuiButton, TuiDialogContext, TuiDialogService } from '@taiga-ui/core';
 import { injectContext } from '@taiga-ui/polymorpheus';
 import { AuthorizationService } from '../../../services/authorization/authorization.service';
 import { Router } from '@angular/router';
-import { DialogAuthorizationService } from '../dialog-authorization/dialog-authorization.service';
+import { DialogAuthorizationService } from '../../../shared/services/dialog-authorization.service';
 
 @Component({
   selector: 'app-authorization',
