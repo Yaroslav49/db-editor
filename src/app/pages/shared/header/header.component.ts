@@ -12,8 +12,4 @@ import { DialogAuthorizationService } from '../../../shared/services/dialog-auth
 })
 export class HeaderComponent {
    protected dialogAuthService = inject(DialogAuthorizationService);
-
-   scrollToFunctions() {
-      document.getElementById('functions')?.scrollIntoView({behavior: 'smooth'});
-   }
 }
