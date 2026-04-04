@@ -1,9 +1,10 @@
-import { HttpClient, HttpErrorResponse, HttpResponse } from "@angular/common/http";
+import { HttpClient, HttpResponse } from "@angular/common/http";
 import { inject, Injectable, signal } from "@angular/core";
 import { catchError, map, Observable, of } from "rxjs";
 import { environment } from "../../../environments/environment";
 import { ApiResponse } from "../../shared/model/http/api-response.model";
 import { Scheme } from "../../shared/model/schemes/scheme.model";
+import { buildErrorResponse } from "../../shared/utils/http-error.utils";
 
 @Injectable({ providedIn: 'root' })
 export class SchemeService {
@@ -37,7 +38,7 @@ export class SchemeService {
                   data: schemes
                } as ApiResponse<Scheme[]>;
             }),
-            catchError(error => of(this.buildErrorResponse<Scheme[]>(error)))
+            catchError(error => of(buildErrorResponse<Scheme[]>(error)))
          );
    }
 
@@ -54,7 +55,7 @@ export class SchemeService {
                   data: scheme
                } as ApiResponse<Scheme>;
             }),
-            catchError(error => of(this.buildErrorResponse<Scheme>(error)))
+            catchError(error => of(buildErrorResponse<Scheme>(error)))
          );
    }
 
@@ -73,7 +74,7 @@ export class SchemeService {
                   data: updatedScheme
                } as ApiResponse<Scheme>;
             }),
-            catchError(error => of(this.buildErrorResponse<Scheme>(error)))
+            catchError(error => of(buildErrorResponse<Scheme>(error)))
          );
    }
 
@@ -91,7 +92,7 @@ export class SchemeService {
                   data: null
                } as ApiResponse<null>;
             }),
-            catchError(error => of(this.buildErrorResponse<null>(error)))
+            catchError(error => of(buildErrorResponse<null>(error)))
          );
    }
 
@@ -101,41 +102,5 @@ export class SchemeService {
       }
 
       return response.body;
-   }
-
-   private buildErrorResponse<T>(error: HttpErrorResponse | Error): ApiResponse<T> {
-      if (error instanceof HttpErrorResponse) {
-         return {
-            status: 'error',
-            statusCode: error.status ?? 0,
-            error: this.getErrorMessage(error)
-         };
-      }
-
-      return {
-         status: 'error',
-         statusCode: 0,
-         error: error.message || 'Unknown error'
-      };
-   }
-
-   private getErrorMessage(error: HttpErrorResponse): string {
-      if (typeof error.error === 'string' && error.error.trim()) {
-         return error.error;
-      }
-
-      if (error.error?.error) {
-         return error.error.error;
-      }
-
-      if (error.error?.message) {
-         return error.error.message;
-      }
-
-      if (error.message) {
-         return error.message;
-      }
-
-      return 'Request failed';
    }
 }
