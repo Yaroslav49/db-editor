@@ -1,0 +1,79 @@
+.scheme-bg {
+   width: 30vh;
+   padding: 1.25rem;
+   margin: 1rem;
+   gap: 1.5rem;
+   box-shadow: none;
+}
+
+.scheme-bg:hover {
+   box-shadow: 0 0 10px var(--shadow-gray);
+}
+
+.vertical-list {
+   display: flex;
+   flex-direction: column;
+   justify-content: flex-start;
+   align-items: flex-start;
+}
+
+.horizontal-list {
+   display: flex;
+   flex-direction: row;
+   justify-content: flex-end;
+   align-items: flex-start;
+}
+
+.scheme-name {
+   color: black;
+   font-family: var(--main-font);
+   font-size: var(--normal-font-size);
+   line-height: var(--normal-font-size);
+   overflow-wrap: anywhere;
+}
+
+.margin-bottom {
+   margin-bottom: 5px;
+}
+
+.input {
+   width: 100%;
+   box-sizing: border-box;
+   background: transparent;
+   border: none;
+   padding: 0;
+}
+
+.input:focus {
+   outline: none;
+   border: none;
+   font-family: var(--main-font);
+   font-size: var(--normal-font-size);
+   line-height: var(--normal-font-size);
+   border-bottom: 2px solid var(--orange);
+}
+
+[tuiAppearance].light-gray-button {
+   background-color: rgb(240, 240, 240);
+   border-radius: 1rem;
+   font: var(--main-font);
+   font-weight: normal;
+   color: black;
+   padding: 0;
+   margin-left: 0.5rem;
+}
+
+[tuiAppearance].light-gray-button:hover {
+   background-color: gray;
+   color: white;
+}
+
+.small-icon {
+   width: var(--normal-font-size);
+   height: var(--normal-font-size);
+   margin: 0.5rem;
+}
+
+.full-width {
+   width: 100%;
+}

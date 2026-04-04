@@ -1,0 +1,21 @@
+<main class="main-page vertical-list">
+   <div class="row">
+      <h3 class="title">Мои схемы</h3>
+
+      <button 
+         tuiButton
+         size="m"
+         class="blue-button round-button"
+         (click)="createScheme()"
+         iconEnd="plus"
+      >
+         Добавить схему
+      </button>
+   </div>
+   
+   <div class="schemes-list">
+      @for (scheme of schemes(); track scheme.id) {
+         <app-scheme-card [scheme]="scheme"></app-scheme-card>
+      }
+   </div>
+</main>

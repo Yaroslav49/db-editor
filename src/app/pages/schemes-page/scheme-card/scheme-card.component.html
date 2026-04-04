@@ -1,0 +1,44 @@
+<div class="cloud scheme-bg vertical-list">
+   @if (isNameEdited()) {
+      <input
+         tuiAutoFocus
+         type="text"
+         class="scheme-name input"
+         [formControl]="schemeName"
+         (keydown.enter.prevent)="editName()"
+         (keydown.escape)="cancelEdit()"
+         (blur)="cancelEdit()"
+         (focus)="selectInputText($event)"
+      >
+   } @else {
+      <div class="scheme-name margin-bottom" (dblclick)="startEdit()">
+         {{ scheme().name }}
+      </div>
+   }
+
+   <div class="horizontal-list full-width">
+      <button
+         tuiButton
+         class="light-gray-button"
+         size="s"
+         (click)="startEdit()"
+      >
+         <tui-icon
+            icon="@tui.pencil"
+            class="small-icon"
+         ></tui-icon>
+      </button>
+
+      <button
+         tuiButton
+         class="light-gray-button"
+         size="s"
+         (click)="confirmDeleteScheme()"
+      >
+         <tui-icon
+            icon="@tui.trash"
+            class="small-icon"
+         ></tui-icon>
+      </button>
+   </div>
+</div>

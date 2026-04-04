@@ -5,6 +5,7 @@
    --yellow: #E6D25C;
 
    --dark-blue: #3d70bb;
+   --dark-orange: #b37b28;
 
    --light-gray: #f6f7f8;
    --shadow-gray: rgba(0,0,0,0.2);
@@ -21,6 +22,8 @@
    background-color: var(--light-gray);
    width: 100%;
    height: 100vh;
+   padding: 0 5rem;
+   box-sizing: border-box;
 }
 
 .main-page-header {
@@ -33,8 +36,8 @@
 
 .cloud {
    background-color: white;
-   border-radius: 20px;
-   box-shadow: 0 0 10px var(--shadow-gray);
+   border-radius: 1.25rem;
+   box-shadow: 0 0 5px var(--shadow-gray);
 }
 
 /* buttons */
@@ -45,6 +48,15 @@
 }
 [tuiAppearance].blue-button:hover {
    background-color: var(--dark-blue);
+}
+
+[tuiAppearance].accent-button {
+   background-color: var(--orange);
+   font-family: var(--main-font);
+   font-size: var(--normal-font-size);
+}
+[tuiAppearance].accent-button:hover {
+   background-color: var(--dark-orange);
 }
 
 [tuiAppearance].round-button {

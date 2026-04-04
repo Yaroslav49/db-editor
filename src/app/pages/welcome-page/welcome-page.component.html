@@ -11,8 +11,13 @@
                <span class="text">
                   Проектируйте сложные системы за минуты: создавайте и экспортируйте БД через визуальный интерфейс без написания кода
                </span>
-               <button tuiButton size="xl" class="blue-button round-button big-button">
-                  Войти
+               <button 
+                  tuiButton 
+                  size="xl"
+                  class="blue-button round-button big-button"
+                  (click)="dialogAuthService.showAuthDialog()"
+               >
+                  Начать
                </button>
             </div>
 
