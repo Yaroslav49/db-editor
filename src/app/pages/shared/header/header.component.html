@@ -1,7 +1,18 @@
-<div class="header-bg">
-   <a routerLink="/">
-      <img src="images/full_logo.png" class="logo"> 
+﻿<div class="header-bg">
+   <a routerLink="/" class="logo-link">
+      <img src="images/full_logo.png" class="logo">
    </a>
 
-   <button tuiButton size="m" class="light-button auth-button" (click)="dialogAuthService.showAuthDialog()">Войти</button>
+   <a routerLink="/schemes" class="link middle-link">Мои схемы</a>
+
+   <div class="header-actions">
+      @if (authService.isAuthenticated()) {
+         <div class="user-info">
+            <tui-icon icon="@tui.user" class="user-icon" />
+            <span class="user-name">{{ authService.loginName }}</span>
+         </div>
+      } @else {
+         <button tuiButton size="m" class="light-button auth-button" (click)="dialogAuthService.showAuthDialog()">Войти</button>
+      }
+   </div>
 </div>
