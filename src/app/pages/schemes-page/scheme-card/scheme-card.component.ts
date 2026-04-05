@@ -47,7 +47,7 @@ export class SchemeCardComponent {
             return;
          }
 
-         this.alertService.showError(result.error || 'Не удалось переименовать схему');
+         this.alertService.showError('Не удалось переименовать схему');
          this.cancelEdit();
       });
    }
@@ -70,7 +70,7 @@ export class SchemeCardComponent {
             return;
          }
 
-         this.alertService.showError(result.error || 'Не удалось удалить схему');
+         this.alertService.showError('Не удалось удалить схему');
       });
    }
 }
