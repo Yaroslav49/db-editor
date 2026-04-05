@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { TuiAutoFocus } from '@taiga-ui/cdk';
 import { TuiButton, TuiIcon } from '@taiga-ui/core';
 import { AlertService } from '../../../services/alert-service/alert.service';
@@ -16,6 +17,7 @@ import { Scheme } from '../../../shared/model/schemes/scheme.model';
 export class SchemeCardComponent {
    private readonly schemeService = inject(SchemeService);
    private readonly alertService = inject(AlertService);
+   private readonly router = inject(Router);
 
    public scheme = input.required<Scheme>();
 
@@ -25,6 +27,14 @@ export class SchemeCardComponent {
    public startEdit() {
       this.isNameEdited.set(true);
       this.schemeName.setValue(this.scheme().name);
+   }
+
+   protected openScheme() {
+      if (this.isNameEdited()) {
+         return;
+      }
+
+      this.router.navigate(['/schemes/edit', this.scheme().id]);
    }
 
    protected cancelEdit() {
@@ -55,6 +65,10 @@ export class SchemeCardComponent {
    protected selectInputText(event: FocusEvent) {
       const input = event.target as HTMLInputElement;
       input?.select();
+   }
+
+   protected stopCardClick(event: Event) {
+      event.stopPropagation();
    }
 
    protected confirmDeleteScheme() {

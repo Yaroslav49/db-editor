@@ -1,17 +1,21 @@
-<div class="cloud scheme-bg vertical-list">
+<div
+   class="cloud scheme-bg vertical-list scheme-card"
+   (click)="openScheme()"
+>
    @if (isNameEdited()) {
       <input
          tuiAutoFocus
          type="text"
          class="scheme-name input"
          [formControl]="schemeName"
+         (click)="stopCardClick($event)"
          (keydown.enter.prevent)="editName()"
          (keydown.escape)="cancelEdit()"
          (blur)="cancelEdit()"
          (focus)="selectInputText($event)"
       >
    } @else {
-      <div class="scheme-name margin-bottom" (dblclick)="startEdit()">
+      <div class="scheme-name margin-bottom">
          {{ scheme().name }}
       </div>
    }
@@ -21,7 +25,7 @@
          tuiButton
          class="light-gray-button"
          size="s"
-         (click)="startEdit()"
+         (click)="stopCardClick($event); startEdit()"
       >
          <tui-icon
             icon="@tui.pencil"
@@ -33,7 +37,7 @@
          tuiButton
          class="light-gray-button"
          size="s"
-         (click)="confirmDeleteScheme()"
+         (click)="stopCardClick($event); confirmDeleteScheme()"
       >
          <tui-icon
             icon="@tui.trash"

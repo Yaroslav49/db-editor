@@ -34,8 +34,8 @@ export class TableService {
    }
 
    public loadSchemeTables(schemeId: number): Observable<ApiResponse<Table[]>> {
-      return this.http.request<Table[]>('GET', `${this.apiUrl}/tables`, {
-         body: { schemeId },
+      return this.http.get<Table[]>(`${this.apiUrl}/tables`, {
+         params: { schemeId },
          observe: 'response'
       }).pipe(
          map(response => {

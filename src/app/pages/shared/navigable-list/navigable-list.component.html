@@ -1,0 +1,23 @@
+@if (items().length > 0) {
+   <div class="list-shell cloud">
+      @for (item of items(); track item.id; let isLast = $last) {
+         <button
+            type="button"
+            class="list-row"
+            [class.list-row_last]="isLast"
+            (click)="selectItem(item)"
+         >
+            <span class="list-row__name">{{ item.name }}</span>
+
+            <tui-icon
+               icon="@tui.chevron-right"
+               class="list-row__icon"
+            ></tui-icon>
+         </button>
+      }
+   </div>
+} @else {
+   <div class="empty-state cloud">
+      {{ emptyText() }}
+   </div>
+}

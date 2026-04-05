@@ -47,6 +47,7 @@ export class AuthorizationComponent {
       .subscribe(
          (result: boolean) => {
             if (result) {
+               this.context.completeWith();
                this.router.navigateByUrl('/schemes');
             } else {
                this.error.set('Ошибка входа: проверьте логин и пароль');

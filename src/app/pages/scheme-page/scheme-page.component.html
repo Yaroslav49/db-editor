@@ -1,0 +1,51 @@
+<main class="main-page scheme-page">
+   <div class="toolbar">
+      <tui-segmented
+         class="tabs"
+         size="m"
+         [(activeItemIndex)]="activeTabIndex"
+      >
+         @for (tab of tabItems; track tab) {
+            <button type="button">{{ tab }}</button>
+         }
+      </tui-segmented>
+
+      <div class="toolbar-actions">
+         <button
+            tuiButton
+            size="m"
+            class="blue-button round-button"
+            type="button"
+            (click)="createTable()"
+            iconEnd="plus"
+         >
+            Добавить таблицу
+         </button>
+
+         <button
+            tuiButton
+            size="m"
+            class="blue-button round-button"
+            type="button"
+            (click)="generateSql()"
+         >
+            Генерация SQL
+         </button>
+      </div>
+   </div>
+
+   <section class="content">
+      @if (activeTab() === 'tables') {
+         <app-navigable-list
+            [items]="tableItems()"
+            emptyText="В этой схеме пока нет таблиц"
+            (itemSelected)="openTable($event)"
+         ></app-navigable-list>
+      } @else {
+         <app-navigable-list
+            [items]="relationItems"
+            emptyText="Отношения пока не добавлены"
+         ></app-navigable-list>
+      }
+   </section>
+</main>
