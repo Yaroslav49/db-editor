@@ -59,21 +59,6 @@
    border-bottom: 2px solid var(--orange);
 }
 
-[tuiAppearance].light-gray-button {
-   background-color: rgb(240, 240, 240);
-   border-radius: 1rem;
-   font: var(--main-font);
-   font-weight: normal;
-   color: black;
-   padding: 0;
-   margin-left: 0.5rem;
-}
-
-[tuiAppearance].light-gray-button:hover {
-   background-color: gray;
-   color: white;
-}
-
 .small-icon {
    width: var(--normal-font-size);
    height: var(--normal-font-size);

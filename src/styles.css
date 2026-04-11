@@ -8,6 +8,7 @@
    --dark-orange: #b37b28;
 
    --light-gray: #f6f7f8;
+   --gray: rgb(240, 240, 240);
    --shadow-gray: rgba(0,0,0,0.2);
    --middle-gray: #7D7D7D;
    --dark-gray: #27292A;
@@ -71,7 +72,7 @@
    border-radius: 1rem;
    font: var(--main-font);
    font-size: var(--normal-font-size);
-   font-weight: normal;
+   font-weight: normal !important;
    color: black;
 }
 [tuiAppearance].light-button:hover {
@@ -80,7 +81,7 @@
 }
 
 [tuiAppearance].gray-button {
-   background-color: #ffffff;
+   background-color: var(--middle-gray);
    box-shadow: 0 1px 1px var(--shadow-gray);;
    font: var(--main-font);
    font-size: var(--normal-font-size);
@@ -89,4 +90,19 @@
 }
 [tuiAppearance].gray-button:hover {
    background-color: #ededed;
+}
+
+[tuiAppearance].light-gray-button {
+   background-color: var(--gray);
+   border-radius: 1rem;
+   font: var(--main-font);
+   font-weight: normal;
+   color: black;
+   padding: 0;
+   margin-left: 0.5rem;
+}
+
+[tuiAppearance].light-gray-button:hover {
+   background-color: gray;
+   color: white;
 }

@@ -74,6 +74,9 @@ export class TableService {
          .pipe(
             map(response => {
                const updatedTable = this.getResponseBody(response);
+               this.tablesSignal.update(tables =>
+                  tables.map(table => table.id === tableId ? { ...table, name: updatedTable.name } : table)
+               );
                this.currentTableSignal.update(table =>
                   table?.id === tableId
                      ? { ...table, name: updatedTable.name }
@@ -94,6 +97,9 @@ export class TableService {
       return this.http.delete(`${this.apiUrl}/tables/${tableId}`, { observe: 'response' })
          .pipe(
             map(response => {
+               this.tablesSignal.update(tables =>
+                  tables.filter(table => table.id !== tableId)
+               );
                if (this.currentTableSignal()?.id === tableId) {
                   this.currentTableSignal.set(null);
                }
@@ -108,8 +114,12 @@ export class TableService {
          );
    }
 
-   public loadTable(tableId: number): Observable<ApiResponse<TableDetails>> {
-      return this.http.get<TableDetails>(`${this.apiUrl}/tables/${tableId}`, { observe: 'response' })
+   public loadTable(tableId: number, schemeId: number): Observable<ApiResponse<TableDetails>> {
+      return this.http.get<TableDetails>(`${this.apiUrl}/tables/${tableId}`, 
+         {
+            params: {schemeId},
+            observe: 'response'
+         })
          .pipe(
             map(response => {
                const table = this.getResponseBody(response);
@@ -169,6 +179,29 @@ export class TableService {
                } as ApiResponse<TableAttribute>;
             }),
             catchError(error => of(buildErrorResponse<TableAttribute>(error)))
+         );
+   }
+
+   public deleteAttribute(attributeId: number): Observable<ApiResponse<null>> {
+      return this.http.delete(`${this.apiUrl}/tables/attributes/${attributeId}`, { observe: 'response' })
+         .pipe(
+            map(response => {
+               this.currentTableSignal.update(table =>
+                  table
+                     ? {
+                        ...table,
+                        attributes: table.attributes.filter(attribute => attribute.id !== attributeId)
+                     }
+                     : table
+               );
+
+               return {
+                  status: 'ok',
+                  statusCode: response.status,
+                  data: null
+               } as ApiResponse<null>;
+            }),
+            catchError(error => of(buildErrorResponse<null>(error)))
          );
    }
 

@@ -1,0 +1,200 @@
+﻿<main class="main-page table-page">
+   <section class="table-shell cloud">
+      <div class="table-toolbar">
+         <div class="table-header-left">
+            <button
+               tuiButton
+               type="button"
+               size="s"
+               class="light-gray-button icon-button"
+               (click)="goBack()"
+            >
+               <tui-icon icon="@tui.arrow-left"></tui-icon>
+            </button>
+
+            @if (isNameEdited()) {
+               <input
+                  tuiAutoFocus
+                  type="text"
+                  class="table-name-input"
+                  [formControl]="tableName"
+                  (keydown.enter.prevent)="saveTableName()"
+                  (keydown.escape)="cancelEditTableName()"
+                  (blur)="cancelEditTableName()"
+                  (focus)="selectInputText($event)"
+               >
+            } @else {
+               <h1 class="table-name">
+                  {{ currentTable()?.name || 'Таблица' }}
+               </h1>
+            }
+         </div>
+
+         <div class="table-header-actions">
+            <button
+               tuiButton
+               type="button"
+               size="s"
+               class="light-gray-button icon-button"
+               (click)="startEditTableName()"
+            >
+               <tui-icon icon="@tui.pencil"></tui-icon>
+            </button>
+
+            <button
+               tuiButton
+               type="button"
+               size="s"
+               class="light-gray-button icon-button danger-button"
+               (click)="confirmDeleteTable()"
+            >
+               <tui-icon icon="@tui.trash"></tui-icon>
+            </button>
+         </div>
+      </div>
+
+      <div class="table-content">
+         <div class="attributes-header">
+            <button
+               tuiButton
+               type="button"
+               size="m"
+               class="light-button"
+               iconEnd="plus"
+               (click)="addAttribute()"
+            >
+               Добавить атрибут
+            </button>
+         </div>
+
+         @if (attributes.controls.length > 0) {
+            <div class="attribute-list">
+               @for (attributeForm of attributes.controls; track getAttributeTrack($index, attributeForm); let index = $index) {
+                  <form
+                     class="attribute-row"
+                     [formGroup]="attributeForm"
+                     (submit)="saveAttribute(index)"
+                  >
+                     <input
+                        type="text"
+                        class="attribute-input"
+                        formControlName="name"
+                        placeholder="Название атрибута"
+                     >
+
+                     <tui-textfield 
+                        tuiChevron
+                        tuiTextfieldSize="m"
+                        class="attribute-select-field"
+                        [stringify]="stringify"
+                     >
+                        <input
+                           tuiSelect
+                           placeholder="data type"
+                           formControlName="type"
+                        />
+                        <tui-data-list-wrapper
+                           *tuiTextfieldDropdown
+                           new
+                           [items]="dataTypes()"
+                        />
+                     </tui-textfield>
+
+                     <button
+                        tuiButton
+                        type="button"
+                        size="s"
+                        class="attribute-toggle"
+                        [class.attribute-toggle_active]="attributeForm.controls.nullable.value"
+                        tuiHint
+                        tuiHintDirection="top-right"
+                        (click)="toggleFlag(attributeForm, 'nullable')"
+                     >
+                        ?
+                        <tui-hint
+                           *tuiHint
+                           class="hint"
+                        >
+                           Nullable
+                        </tui-hint>
+                     </button>
+
+                     <button
+                        tuiButton
+                        type="button"
+                        size="s"
+                        class="attribute-toggle"
+                        [class.attribute-toggle_active]="attributeForm.controls.unique.value"
+                        tuiHint
+                        tuiHintDirection="top-right"
+                        (click)="toggleFlag(attributeForm, 'unique')"
+                     >
+                        !
+                        <tui-hint
+                           *tuiHint
+                           class="hint"
+                        >
+                           Уникальный
+                        </tui-hint>
+                     </button>
+
+                     <button
+                        tuiButton
+                        type="button"
+                        size="s"
+                        class="attribute-toggle"
+                        [class.attribute-toggle_active]="attributeForm.controls.isPk.value"
+                        tuiHint
+                        tuiHintDirection="top-right"
+                        (click)="toggleFlag(attributeForm, 'isPk')"
+                     >
+                        <tui-icon icon="@tui.key-round"></tui-icon>
+                        <tui-hint
+                           *tuiHint
+                           class="hint"
+                        >
+                           Первичный ключ
+                        </tui-hint>
+                     </button>
+
+                     @if (hasPendingChanges(attributeForm)) {
+                        <button
+                           tuiButton
+                           type="submit"
+                           size="s"
+                           class="icon-button success-button"
+                        >
+                           <tui-icon icon="@tui.check"></tui-icon>
+                        </button>
+
+                        <button
+                           tuiButton
+                           type="button"
+                           size="s"
+                           class="icon-button danger-button"
+                           (click)="cancelAttributeEdit(index)"
+                        >
+                           <tui-icon icon="@tui.x"></tui-icon>
+                        </button>
+                     } @else {
+                        <button
+                           tuiButton
+                           type="button"
+                           size="s"
+                           class="icon-button danger-button"
+                           (click)="confirmDeleteAttribute(index)"
+                        >
+                           <tui-icon icon="@tui.trash"></tui-icon>
+                        </button>
+                     }
+                  </form>
+               }
+            </div>
+         } @else {
+            <div class="empty-state">
+               У этой таблицы пока нет атрибутов
+            </div>
+         }
+      </div>
+   </section>
+</main>

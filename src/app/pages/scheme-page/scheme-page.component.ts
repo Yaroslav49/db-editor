@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TuiButton } from '@taiga-ui/core';
 import { TuiSegmented } from '@taiga-ui/kit';
@@ -18,6 +18,7 @@ type SchemePageTab = 'tables' | 'relations';
 })
 export class SchemePageComponent implements OnInit {
    private readonly activatedRoute = inject(ActivatedRoute);
+   private readonly router = inject(Router);
    private readonly destroyRef = inject(DestroyRef);
    private readonly tableService = inject(TableService);
    private readonly alertService = inject(AlertService);
@@ -82,5 +83,14 @@ export class SchemePageComponent implements OnInit {
 
    protected generateSql() {}
 
-   protected openTable(_table: NavigableListItem) {}
+   protected openTable(table: NavigableListItem) {
+      const schemeId = this.schemeId();
+
+      if (schemeId == null) {
+         this.alertService.showError('Не удалось определить схему');
+         return;
+      }
+
+      this.router.navigate(['/schemes/edit', schemeId, 'table', table.id]);
+   }
 }
