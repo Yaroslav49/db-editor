@@ -1,0 +1,125 @@
+.relation-page {
+   padding-top: 2rem;
+   padding-bottom: 2rem;
+   display: flex;
+   flex-direction: column;
+   gap: 1.5rem;
+   overflow-y: auto;
+}
+
+.relation-toolbar {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 1rem;
+   padding: 1.25rem;
+}
+
+.relation-header-left {
+   display: flex;
+   align-items: center;
+   gap: 0.75rem;
+   min-width: 0;
+}
+
+.relation-header-actions {
+   display: flex;
+   align-items: center;
+   gap: 0.5rem;
+}
+
+.relation-name {
+   margin: 0;
+   color: black;
+   font-family: var(--title-font);
+   font-size: 1.9rem;
+   line-height: 1.2;
+   font-weight: 400;
+   overflow-wrap: anywhere;
+}
+
+.relation-content {
+   padding: 1.25rem;
+   display: flex;
+   flex-direction: column;
+   gap: 1.25rem;
+}
+
+.relation-section {
+   display: flex;
+   flex-direction: column;
+   gap: 0.75rem;
+}
+
+.relation-section_type {
+   max-width: 25rem;
+}
+
+.relation-select-field {
+   width: 100%;
+   max-width: 25rem;
+   background-color: #f3f4f5;
+   font-family: var(--main-font);
+   font-size: var(--normal-font-size);
+}
+
+.attributes-block {
+   display: flex;
+   flex-direction: column;
+   align-items: flex-start;
+   gap: 1rem;
+   padding: 1rem;
+   border-radius: 1rem;
+   background-color: #f3f4f5;
+}
+
+.attributes-list {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 0.75rem;
+}
+
+.attribute {
+   background-color: white;
+}
+
+[tuiAppearance].icon-button {
+   width: 2.5rem;
+   height: 2.5rem;
+   border-radius: 0.75rem;
+   padding: 0;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+}
+
+[tuiAppearance].danger-button {
+   background-color: #f4e7e7;
+   color: #bf3b3b;
+}
+
+[tuiAppearance].danger-button:hover {
+   background-color: #e9d7d7;
+}
+
+.relation-footer {
+   padding: 1.25rem;
+   display: flex;
+   justify-content: flex-start;
+}
+
+@media (max-width: 900px) {
+   .relation-page {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+   }
+
+   .relation-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+   }
+
+   .relation-header-actions {
+      justify-content: flex-end;
+   }
+}

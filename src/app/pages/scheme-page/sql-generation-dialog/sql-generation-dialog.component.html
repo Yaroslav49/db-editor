@@ -1,0 +1,30 @@
+<section class="sql-dialog">
+   <div class="sql-dialog__header">
+      <h2 class="sql-dialog__title">SQL для PostgreSQL</h2>
+   </div>
+
+   <pre class="sql-dialog__code"><code>{{ context.data }}</code></pre>
+
+   <div class="sql-dialog__actions">
+      <button
+         tuiButton
+         type="button"
+         size="m"
+         class="light-button"
+         (click)="copyScript()"
+      >
+         <tui-icon icon="@tui.copy"></tui-icon>
+         Скопировать
+      </button>
+
+      <button
+         tuiButton
+         type="button"
+         size="m"
+         class="blue-button round-button"
+         (click)="closeDialog()"
+      >
+         Закрыть
+      </button>
+   </div>
+</section>

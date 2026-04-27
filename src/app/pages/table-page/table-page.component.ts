@@ -1,23 +1,23 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+﻿import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TuiAutoFocus, TuiStringHandler } from '@taiga-ui/cdk';
 import { TuiButton, TuiHint, TuiIcon } from '@taiga-ui/core';
 import { TuiTextfield } from '@taiga-ui/core/components/textfield';
-import { TuiSelect } from '@taiga-ui/kit/components/select';
+import { TuiChevron, TuiDataListWrapper, TuiSelect } from '@taiga-ui/kit';
+import { forkJoin, map, Observable, of } from 'rxjs';
 import { AlertService } from '../../services/alert-service/alert.service';
 import { DataTypeService } from '../../services/data-types/data-type.service';
 import { TableService } from '../../services/tables/table.service';
+import { DataType } from '../../shared/model/data-types/data-type.model';
 import { SaveTableAttributeRequest } from '../../shared/model/tables/save-table-attribute-request.model';
 import { TableAttribute } from '../../shared/model/tables/table-attribute.model';
-import { TuiChevron, TuiDataListWrapper } from "@taiga-ui/kit";
-import { DataType } from '../../shared/model/data-types/data-type.model';
 
 interface AttributeSnapshot {
    id: number | null;
    name: string;
-   typeId: number;
+   type: DataType;
    isPk: boolean;
    nullable: boolean;
    unique: boolean;
@@ -69,8 +69,14 @@ export class TablePageComponent implements OnInit {
    protected readonly tableId = signal<number | null>(null);
    protected readonly attributes = new FormArray<AttributeFormGroup>([]);
 
+   protected readonly stringify: TuiStringHandler<DataType> = type => type.name;
+
    public ngOnInit(): void {
-      this.dataTypeService.updateDataTypes();
+      this.dataTypeService.loadDataTypes().subscribe(response => {
+         if (response.status === 'ok') {
+            this.reconcileAttributeTypes();
+         }
+      });
 
       this.activatedRoute.params
          .pipe(takeUntilDestroyed(this.destroyRef))
@@ -143,9 +149,9 @@ export class TablePageComponent implements OnInit {
    }
 
    protected addAttribute() {
-      const typeId = this.getDefaultTypeId();
+      const type = this.getDefaultType();
 
-      if (typeId == null) {
+      if (type == null) {
          this.alertService.showError('Сначала нужно загрузить список типов данных');
          return;
       }
@@ -153,7 +159,7 @@ export class TablePageComponent implements OnInit {
       const form = this.buildAttributeForm({
          id: null,
          name: 'Новый атрибут',
-         typeId,
+         type,
          isPk: false,
          nullable: true,
          unique: false,
@@ -185,13 +191,7 @@ export class TablePageComponent implements OnInit {
 
       const payload = this.toSaveRequest(form);
 
-      if (payload.name === '') {
-         this.alertService.showError('Имя атрибута не может быть пустым');
-         return;
-      }
-
-      if (!payload.typeId) {
-         this.alertService.showError('Выберите тип данных атрибута');
+      if (!payload) {
          return;
       }
 
@@ -216,6 +216,30 @@ export class TablePageComponent implements OnInit {
 
          this.alertService.showError('Не удалось обновить атрибут');
       });
+   }
+
+   protected saveAllAttributesAndGoBack() {
+      const tableId = this.tableId();
+
+      if (tableId == null) {
+         this.alertService.showError('Не удалось определить таблицу');
+         return;
+      }
+
+      const pendingForms = this.attributes.controls
+         .filter(form => this.hasPendingChanges(form));
+
+      if (pendingForms.length === 0) {
+         this.goBack();
+         return;
+      }
+
+      forkJoin(pendingForms.map(form => this.persistAttribute(tableId, form)))
+         .subscribe(results => {
+            if (results.every(Boolean)) {
+               this.goBack();
+            }
+         });
    }
 
    protected cancelAttributeEdit(index: number) {
@@ -251,8 +275,6 @@ export class TablePageComponent implements OnInit {
          () => this.deleteAttribute(index, attributeId)
       );
    }
-
-   protected stringify: TuiStringHandler<DataType> = (type) => type.name;
 
    protected getAttributeTrack(index: number, form: AttributeFormGroup): string {
       const id = form.controls.id.value;
@@ -312,7 +334,7 @@ export class TablePageComponent implements OnInit {
          const form = this.buildAttributeForm({
             id: attribute.id,
             name: attribute.name,
-            typeId: attribute.typeId,
+            type: this.resolveDataType(attribute.typeId),
             isPk: attribute.isPk,
             nullable: attribute.nullable,
             unique: attribute.unique,
@@ -324,15 +346,35 @@ export class TablePageComponent implements OnInit {
       }
    }
 
+   private reconcileAttributeTypes() {
+      const availableTypes = this.dataTypes();
+
+      if (availableTypes.length === 0) {
+         return;
+      }
+
+      for (const form of this.attributes.controls) {
+         const currentType = form.controls.type.value;
+         const actualType = availableTypes.find(type => type.id === currentType.id);
+
+         if (!actualType) {
+            continue;
+         }
+
+         form.controls.type.setValue(actualType, { emitEvent: false });
+
+         const snapshot = this.attributeSnapshots.get(form);
+         if (snapshot) {
+            this.attributeSnapshots.set(form, { ...snapshot, type: actualType });
+         }
+      }
+   }
+
    private buildAttributeForm(snapshot: AttributeSnapshot): AttributeFormGroup {
       const form = new FormGroup({
          id: new FormControl<number | null>(snapshot.id),
          name: new FormControl(snapshot.name, { nonNullable: true }),
-         type: new FormControl(
-            {
-               id: snapshot.typeId, name: "хуй"
-            } as DataType, { nonNullable: true }
-         ),
+         type: new FormControl(snapshot.type, { nonNullable: true }),
          isPk: new FormControl(snapshot.isPk, { nonNullable: true }),
          nullable: new FormControl(snapshot.nullable, { nonNullable: true }),
          unique: new FormControl(snapshot.unique, { nonNullable: true }),
@@ -360,7 +402,7 @@ export class TablePageComponent implements OnInit {
       const snapshot: AttributeSnapshot = {
          id: attribute.id,
          name: attribute.name,
-         typeId: attribute.typeId,
+         type: this.resolveDataType(attribute.typeId),
          isPk: attribute.isPk,
          nullable: attribute.nullable,
          unique: attribute.unique,
@@ -373,22 +415,81 @@ export class TablePageComponent implements OnInit {
       this.attributeSnapshots.set(form, snapshot);
    }
 
-   private toSaveRequest(form: AttributeFormGroup): SaveTableAttributeRequest {
+   private toSaveRequest(form: AttributeFormGroup): SaveTableAttributeRequest | null {
       const name = form.controls.name.value.trim();
+      const type = form.controls.type.value;
 
       form.controls.name.setValue(name);
 
+      if (name === '') {
+         this.alertService.showError('Имя атрибута не может быть пустым');
+         return null;
+      }
+
+      if (!type?.id) {
+         this.alertService.showError('Выберите тип данных атрибута');
+         return null;
+      }
+
       return {
          name,
-         typeId: form.controls.type.value.id,
+         typeId: type.id,
          isPk: form.controls.isPk.value,
          nullable: form.controls.nullable.value,
          unique: form.controls.unique.value
       };
    }
 
-   private getDefaultTypeId(): number | null {
-      const type = this.dataTypes()[0];
-      return type?.id ?? null;
+   private persistAttribute(tableId: number, form: AttributeFormGroup): Observable<boolean> {
+      const payload = this.toSaveRequest(form);
+
+      if (!payload) {
+         return of(false);
+      }
+
+      if (form.controls.isNew.value || form.controls.id.value == null) {
+         return this.tableService.createAttribute(tableId, payload).pipe(
+            map(result => {
+               if (result.status === 'ok' && result.data) {
+                  this.applySavedAttribute(form, result.data, false);
+                  return true;
+               }
+
+               this.alertService.showError('Не удалось создать атрибут');
+               return false;
+            })
+         );
+      }
+
+      return this.tableService.updateAttribute(form.controls.id.value, payload).pipe(
+         map(result => {
+            if (result.status === 'ok' && result.data) {
+               this.applySavedAttribute(form, result.data, false);
+               return true;
+            }
+
+            this.alertService.showError('Не удалось обновить атрибут');
+            return false;
+         })
+      );
+   }
+
+   private getDefaultType(): DataType | null {
+      return this.dataTypes()[0] ?? null;
+   }
+
+   private resolveDataType(typeId: number): DataType {
+      const existingType = this.dataTypes().find(type => type.id === typeId);
+
+      if (existingType) {
+         return existingType;
+      }
+
+      return {
+         id: typeId,
+         name: `Type #${typeId}`,
+         categoryId: 0,
+         size: 0
+      };
    }
 }

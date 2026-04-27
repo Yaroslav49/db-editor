@@ -1,5 +1,5 @@
 ﻿<main class="main-page table-page">
-   <section class="table-shell cloud">
+   <section class="cloud">
       <div class="table-toolbar">
          <div class="table-header-left">
             <button
@@ -75,13 +75,20 @@
                      [formGroup]="attributeForm"
                      (submit)="saveAttribute(index)"
                   >
-                     <input
-                        type="text"
+                     <tui-textfield 
+                        tuiTextfieldSize="m"
+                        [tuiTextfieldCleaner]="false"
                         class="attribute-input"
-                        formControlName="name"
-                        placeholder="Название атрибута"
                      >
-
+                        <input
+                           tuiTextfield
+                           type="text"
+                           size="20"
+                           formControlName="name"
+                           placeholder="Название атрибута"
+                        >
+                     </tui-textfield>
+                     
                      <tui-textfield 
                         tuiChevron
                         tuiTextfieldSize="m"
@@ -90,7 +97,7 @@
                      >
                         <input
                            tuiSelect
-                           placeholder="data type"
+                           placeholder="Тип данных"
                            formControlName="type"
                         />
                         <tui-data-list-wrapper
@@ -195,6 +202,18 @@
                У этой таблицы пока нет атрибутов
             </div>
          }
+      </div>
+
+      <div class="table-footer">
+         <button
+            tuiButton
+            type="button"
+            size="m"
+            class="blue-button round-button"
+            (click)="saveAllAttributesAndGoBack()"
+         >
+            Сохранить
+         </button>
       </div>
    </section>
 </main>

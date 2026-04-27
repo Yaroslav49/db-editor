@@ -65,6 +65,12 @@
    gap: 1rem;
 }
 
+.table-footer {
+   padding: 1.25rem;
+   display: flex;
+   justify-content: flex-start;
+}
+
 .attributes-header {
    display: flex;
    justify-content: flex-start;
@@ -87,29 +93,17 @@
 .attribute-select {
    width: 100%;
    max-width: 250px;
-   height: 2.5rem;
-   border-radius: 0.75rem;
-   border: 1px solid #d5d9dc;
    background-color: #f3f4f5;
-   color: var(--dark-gray);
    font-family: var(--main-font);
    font-size: var(--normal-font-size);
-   padding: 0 0.75rem;
 }
 
 .attribute-select-field {
    width: 100%;
    max-width: 250px;
-}
-
-.attribute-input:focus {
-   outline: none;
-   border: 2px solid var(--blue);
-}
-
-.attribute-select:focus {
-   outline: none;
-   border-color: var(--blue);
+   background-color: #f3f4f5;
+   font-family: var(--main-font);
+   font-size: var(--normal-font-size);
 }
 
 [tuiAppearance].attribute-toggle {
@@ -119,7 +113,8 @@
    background-color: #f3f4f5;
    color: var(--dark-gray);
    border: 1px solid #d5d9dc;
-   font-weight: 600;
+   font-weight: bold;
+   font-size: 1.25rem;
    padding: 0;
 }
 
@@ -178,6 +173,7 @@
 
 .hint {
    background-color: var(--gray);
+   box-shadow: 0 0 5px var(--shadow-gray);
    color: black;
 }
 

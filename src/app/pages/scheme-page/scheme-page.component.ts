@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TuiButton } from '@taiga-ui/core';
 import { TuiSegmented } from '@taiga-ui/kit';
 import { AlertService } from '../../services/alert-service/alert.service';
 import { TableService } from '../../services/tables/table.service';
 import { NavigableListComponent, NavigableListItem } from '../shared/navigable-list/navigable-list.component';
+import { DialogSqlGenerationService } from '../../shared/services/dialog-sql-generation.service';
 
 type SchemePageTab = 'tables' | 'relations';
 
@@ -22,15 +23,14 @@ export class SchemePageComponent implements OnInit {
    private readonly destroyRef = inject(DestroyRef);
    private readonly tableService = inject(TableService);
    private readonly alertService = inject(AlertService);
+   private readonly dialogSqlGenerationService = inject(DialogSqlGenerationService);
 
    protected readonly tables = this.tableService.tables;
    protected readonly activeTab = signal<SchemePageTab>('tables');
    protected readonly schemeId = signal<number | null>(null);
    protected readonly tabItems = ['Таблицы', 'Отношения'];
    protected readonly relationItems: NavigableListItem[] = [
-      { id: 'relation-1', name: 'Пользователи -> Роли' },
-      { id: 'relation-2', name: 'Заказы -> Клиенты' },
-      { id: 'relation-3', name: 'Товары -> Категории' }
+      { id: 'relation-1', name: 'Отношение 3' },
    ];
 
    protected readonly tableItems = computed<NavigableListItem[]>(() =>
@@ -81,7 +81,22 @@ export class SchemePageComponent implements OnInit {
       });
    }
 
-   protected generateSql() {}
+   protected generateSql() {
+      const sqlScript = `CREATE TABLE "Таблица 6" (
+   "id" BIGSERIAL PRIMARY KEY,
+   "Атрибут 1" VARCHAR(255) NOT NULL,
+   "Атрибут 2" INTEGER
+);
+
+CREATE TABLE "Таблица 7" (
+   "id" BIGSERIAL PRIMARY KEY,
+   "Атрибут 1" VARCHAR(255) NOT NULL,
+   "Атрибут 2" INTEGER,
+   "table_1_id" BIGINT REFERENCES "Таблица 5" ("id")
+);`;
+
+      this.dialogSqlGenerationService.showSqlDialog(sqlScript);
+   }
 
    protected openTable(table: NavigableListItem) {
       const schemeId = this.schemeId();
@@ -92,5 +107,19 @@ export class SchemePageComponent implements OnInit {
       }
 
       this.router.navigate(['/schemes/edit', schemeId, 'table', table.id]);
+   }
+
+   protected openRelation(relation: NavigableListItem) {
+      const schemeId = this.schemeId();
+
+      if (schemeId == null) {
+         this.alertService.showError('Не удалось определить схему');
+         return;
+      }
+
+      this.router.navigate(
+         ['/schemes/edit', schemeId, 'relation', relation.id],
+         { queryParams: { name: relation.name } }
+      );
    }
 }

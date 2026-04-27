@@ -45,6 +45,7 @@
          <app-navigable-list
             [items]="relationItems"
             emptyText="Отношения пока не добавлены"
+            (itemSelected)="openRelation($event)"
          ></app-navigable-list>
       }
    </section>
