@@ -81,7 +81,7 @@ export class TablePageComponent implements OnInit {
       this.activatedRoute.params
          .pipe(takeUntilDestroyed(this.destroyRef))
          .subscribe(params => {
-            const schemeId = Number(params['scheme-id']);
+            const schemeId = Number(this.activatedRoute.parent?.snapshot.params['id']);
             const tableId = Number(params['table-id']);
 
             if (Number.isNaN(schemeId) || Number.isNaN(tableId)) {

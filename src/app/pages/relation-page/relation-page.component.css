@@ -1,18 +1,18 @@
 .relation-page {
-   padding-top: 2rem;
-   padding-bottom: 2rem;
+   width: 100%;
+   box-sizing: border-box;
    display: flex;
    flex-direction: column;
    gap: 1.5rem;
-   overflow-y: auto;
 }
 
 .relation-toolbar {
    display: flex;
-   align-items: center;
+   flex-direction: row;
+   align-items: stretch;
    justify-content: space-between;
    gap: 1rem;
-   padding: 1.25rem;
+   padding: 1rem;
 }
 
 .relation-header-left {
@@ -26,6 +26,7 @@
    display: flex;
    align-items: center;
    gap: 0.5rem;
+   justify-content: flex-end;
 }
 
 .relation-name {
@@ -38,8 +39,22 @@
    overflow-wrap: anywhere;
 }
 
+.relation-name-input {
+   width: 100%;
+   min-width: 0;
+   border: 0;
+   border-bottom: 2px solid var(--orange);
+   outline: none;
+   background: transparent;
+   color: black;
+   font-family: var(--title-font);
+   font-size: 1.9rem;
+   line-height: 1.2;
+   font-weight: 400;
+}
+
 .relation-content {
-   padding: 1.25rem;
+   padding: 1rem;
    display: flex;
    flex-direction: column;
    gap: 1.25rem;
@@ -53,6 +68,21 @@
 
 .relation-section_type {
    max-width: 25rem;
+}
+
+.relation-field {
+   display: flex;
+   flex-direction: column;
+   gap: 0.4rem;
+   width: 100%;
+   max-width: 25rem;
+}
+
+.relation-label {
+   color: var(--tui-text-secondary);
+   font-family: var(--main-font);
+   font-size: 1rem;
+   padding-left: 0.7rem;
 }
 
 .relation-select-field {
@@ -73,6 +103,20 @@
    background-color: #f3f4f5;
 }
 
+.attribute-select-row {
+   display: flex;
+   align-items: center;
+   gap: 0.75rem;
+   flex-wrap: wrap;
+}
+
+.attribute-select-field {
+   width: min(20rem, 100%);
+   background-color: white;
+   font-family: var(--main-font);
+   font-size: var(--normal-font-size);
+}
+
 .attributes-list {
    display: flex;
    flex-wrap: wrap;
@@ -81,6 +125,13 @@
 
 .attribute {
    background-color: white;
+}
+
+.relation-options-row {
+   display: flex;
+   align-items: flex-start;
+   gap: 1rem;
+   flex-wrap: wrap;
 }
 
 [tuiAppearance].icon-button {
@@ -103,7 +154,7 @@
 }
 
 .relation-footer {
-   padding: 1.25rem;
+   padding: 1rem;
    display: flex;
    justify-content: flex-start;
 }
@@ -121,5 +172,17 @@
 
    .relation-header-actions {
       justify-content: flex-end;
+   }
+
+   .relation-options-row,
+   .attribute-select-row {
+      flex-direction: column;
+      align-items: stretch;
+   }
+
+   .relation-field,
+   .attribute-select-field {
+      max-width: none;
+      width: 100%;
    }
 }

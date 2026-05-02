@@ -4,9 +4,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TuiButton } from '@taiga-ui/core';
 import { TuiSegmented } from '@taiga-ui/kit';
 import { AlertService } from '../../services/alert-service/alert.service';
+import { RelationshipService } from '../../services/relationships/relationship.service';
 import { TableService } from '../../services/tables/table.service';
-import { NavigableListComponent, NavigableListItem } from '../shared/navigable-list/navigable-list.component';
 import { DialogSqlGenerationService } from '../../shared/services/dialog-sql-generation.service';
+import { NavigableListComponent, NavigableListItem } from '../shared/navigable-list/navigable-list.component';
 
 type SchemePageTab = 'tables' | 'relations';
 
@@ -22,16 +23,15 @@ export class SchemePageComponent implements OnInit {
    private readonly router = inject(Router);
    private readonly destroyRef = inject(DestroyRef);
    private readonly tableService = inject(TableService);
+   private readonly relationshipService = inject(RelationshipService);
    private readonly alertService = inject(AlertService);
    private readonly dialogSqlGenerationService = inject(DialogSqlGenerationService);
 
    protected readonly tables = this.tableService.tables;
+   protected readonly relationships = this.relationshipService.relationships;
    protected readonly activeTab = signal<SchemePageTab>('tables');
    protected readonly schemeId = signal<number | null>(null);
    protected readonly tabItems = ['Таблицы', 'Отношения'];
-   protected readonly relationItems: NavigableListItem[] = [
-      { id: 'relation-1', name: 'Отношение 3' },
-   ];
 
    protected readonly tableItems = computed<NavigableListItem[]>(() =>
       this.tables().map(table => ({
@@ -40,8 +40,17 @@ export class SchemePageComponent implements OnInit {
       }))
    );
 
+   protected readonly relationItems = computed<NavigableListItem[]>(() =>
+      this.relationships().map(relationship => ({
+         id: relationship.id,
+         name: relationship.name
+      }))
+   );
+
    public ngOnInit(): void {
-      this.activatedRoute.params
+      const schemeRoute = this.activatedRoute.parent ?? this.activatedRoute;
+
+      schemeRoute.params
          .pipe(takeUntilDestroyed(this.destroyRef))
          .subscribe(params => {
             const schemeId = Number(params['id']);
@@ -53,6 +62,7 @@ export class SchemePageComponent implements OnInit {
 
             this.schemeId.set(schemeId);
             this.tableService.updateSchemeTables(schemeId);
+            this.relationshipService.updateSchemeRelationships(schemeId);
          });
    }
 
@@ -79,6 +89,17 @@ export class SchemePageComponent implements OnInit {
 
          this.alertService.showError('Не удалось создать таблицу');
       });
+   }
+
+   protected createRelationship() {
+      const schemeId = this.schemeId();
+
+      if (schemeId == null) {
+         this.alertService.showError('Не удалось определить схему для создания отношения');
+         return;
+      }
+
+      this.router.navigate(['/schemes/edit', schemeId, 'relation']);
    }
 
    protected generateSql() {
@@ -117,9 +138,6 @@ CREATE TABLE "Таблица 7" (
          return;
       }
 
-      this.router.navigate(
-         ['/schemes/edit', schemeId, 'relation', relation.id],
-         { queryParams: { name: relation.name } }
-      );
+      this.router.navigate(['/schemes/edit', schemeId, 'relation', relation.id]);
    }
 }

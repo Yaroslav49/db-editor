@@ -1,4 +1,4 @@
-<main class="main-page scheme-page">
+<main class="scheme-page">
    <div class="toolbar">
       <tui-segmented
          class="tabs"
@@ -6,21 +6,34 @@
          [(activeItemIndex)]="activeTabIndex"
       >
          @for (tab of tabItems; track tab) {
-            <button type="button">{{ tab }}</button>
+            <button type="button" class="tab-button">{{ tab }}</button>
          }
       </tui-segmented>
 
       <div class="toolbar-actions">
-         <button
-            tuiButton
-            size="m"
-            class="blue-button round-button"
-            type="button"
-            (click)="createTable()"
-            iconEnd="plus"
-         >
-            Добавить таблицу
-         </button>
+         @if (activeTab() === 'tables') {
+            <button
+               tuiButton
+               size="m"
+               class="blue-button round-button"
+               type="button"
+               (click)="createTable()"
+               iconEnd="plus"
+            >
+               Добавить таблицу
+            </button>
+         } @else {
+            <button
+               tuiButton
+               size="m"
+               class="blue-button round-button"
+               type="button"
+               (click)="createRelationship()"
+               iconEnd="plus"
+            >
+               Добавить отношение
+            </button>
+         }
 
          <button
             tuiButton
@@ -43,7 +56,7 @@
          ></app-navigable-list>
       } @else {
          <app-navigable-list
-            [items]="relationItems"
+            [items]="relationItems()"
             emptyText="Отношения пока не добавлены"
             (itemSelected)="openRelation($event)"
          ></app-navigable-list>

@@ -2,19 +2,32 @@
    <section class="cloud">
       <div class="relation-toolbar">
          <div class="relation-header-left">
-            <a
+            <button
                tuiButton
                type="button"
                size="s"
                class="light-gray-button icon-button"
-               [routerLink]="schemeId() === null ? ['/schemes'] : ['/schemes/edit', schemeId()]"
+               (click)="goBack()"
             >
                <tui-icon icon="@tui.arrow-left"></tui-icon>
-            </a>
+            </button>
 
-            <h1 class="relation-name">
-               {{ relationName() }}
-            </h1>
+            @if (isNameEdited()) {
+               <input
+                  tuiAutoFocus
+                  type="text"
+                  class="relation-name-input"
+                  [(ngModel)]="relationshipNameDraft"
+                  (keydown.enter.prevent)="saveRelationshipName()"
+                  (keydown.escape)="cancelEditRelationshipName()"
+                  (blur)="cancelEditRelationshipName()"
+                  (focus)="selectInputText($event)"
+               >
+            } @else {
+               <h1 class="relation-name">
+                  {{ displayRelationshipName() }}
+               </h1>
+            }
          </div>
 
          <div class="relation-header-actions">
@@ -23,130 +36,221 @@
                type="button"
                size="s"
                class="light-gray-button icon-button"
+               (click)="startEditRelationshipName()"
             >
                <tui-icon icon="@tui.pencil"></tui-icon>
             </button>
 
-            <button
-               tuiButton
-               type="button"
-               size="s"
-               class="light-gray-button icon-button danger-button"
-            >
-               <tui-icon icon="@tui.trash"></tui-icon>
-            </button>
+            @if (!isCreateMode()) {
+               <button
+                  tuiButton
+                  type="button"
+                  size="s"
+                  class="light-gray-button icon-button danger-button"
+                  (click)="confirmDeleteRelationship()"
+               >
+                  <tui-icon icon="@tui.trash"></tui-icon>
+               </button>
+            }
          </div>
       </div>
 
       <div class="relation-content">
          <section class="relation-section">
-            <tui-textfield
-               tuiChevron
-               tuiTextfieldSize="m"
-               class="relation-select-field"
-               [stringify]="stringify"
-            >
-               <input
-                  tuiSelect
-                  [(ngModel)]="firstTable"
-                  placeholder="Таблица"
-               />
-               <tui-data-list-wrapper
-                  *tuiTextfieldDropdown
-                  new
-                  [items]="tableOptions"
-               />
-            </tui-textfield>
+            <label class="relation-field">
+               <tui-textfield
+                  tuiChevron
+                  tuiTextfieldSize="l"
+                  class="relation-select-field"
+                  [stringify]="stringifyTable"
+               >
+                  <label tuiLabel>
+                     Первичная таблица
+                  </label>
+                  <input
+                     tuiSelect
+                     [ngModel]="selectedMainTable"
+                     (ngModelChange)="onMainTableChange($event)"
+                     placeholder="Таблица"
+                  />
+                  <tui-data-list-wrapper
+                     *tuiTextfieldDropdown
+                     new
+                     [items]="tables()"
+                  />
+               </tui-textfield>
+            </label>
 
             <div class="attributes-block">
                <div class="attributes-list">
-                  @for (attribute of firstTableAttributes; track attribute) {
+                  @for (attribute of selectedMainAttributes; track attribute.id) {
                      <tui-chip size="m" class="attribute">
-                        {{ attribute }}
+                        {{ attribute.name }}
                         <button
                            iconStart="@tui.x"
                            tuiIconButton
                            type="button"
+                           (click)="removeMainAttribute(attribute.id)"
                         ></button>
                      </tui-chip>
                   }
                </div>
 
-               <button
-                  tuiButton
-                  type="button"
-                  size="m"
-                  class="light-button"
-                  iconEnd="plus"
+               <tui-textfield
+                  tuiChevron
+                  tuiTextfieldSize="m"
+                  class="attribute-select-field"
+                  [stringify]="stringifyAttribute"
+                  [tuiTextfieldCleaner]="true"
                >
-                  Добавить атрибут
-               </button>
+                  <input
+                     tuiComboBox
+                     [formControl]="mainAttributeControl"
+                     [matcher]="attributeSelectionMatcher"
+                     placeholder="Добавить атрибут"
+                  />
+                  <tui-data-list-wrapper
+                     *tuiTextfieldDropdown
+                     new
+                     [items]="mainTableAttributes() | tuiFilterByInput: attributeMatcher"
+                  />
+               </tui-textfield>
             </div>
          </section>
 
          <section class="relation-section">
-            <tui-textfield
-               tuiChevron
-               tuiTextfieldSize="m"
-               class="relation-select-field"
-               [stringify]="stringify"
-            >
-               <input
-                  tuiSelect
-                  [(ngModel)]="secondTable"
-                  placeholder="Таблица"
-               />
-               <tui-data-list-wrapper
-                  *tuiTextfieldDropdown
-                  new
-                  [items]="tableOptions"
-               />
-            </tui-textfield>
+            <label class="relation-field">
+               <tui-textfield
+                  tuiChevron
+                  tuiTextfieldSize="l"
+                  class="relation-select-field"
+                  [stringify]="stringifyTable"
+               >
+                  <label tuiLabel>
+                     Зависимая таблица
+                  </label>
+                  <input
+                     tuiSelect
+                     [ngModel]="selectedSubTable"
+                     (ngModelChange)="onSubTableChange($event)"
+                     placeholder="Таблица"
+                  />
+                  <tui-data-list-wrapper
+                     *tuiTextfieldDropdown
+                     new
+                     [items]="tables()"
+                  />
+               </tui-textfield>
+            </label>
 
             <div class="attributes-block">
                <div class="attributes-list">
-                  @for (attribute of secondTableAttributes; track attribute) {
+                  @for (attribute of selectedSubAttributes; track attribute.id) {
                      <tui-chip size="m" class="attribute">
-                        {{ attribute }}
+                        {{ attribute.name }}
                         <button
                            iconStart="@tui.x"
                            tuiIconButton
                            type="button"
+                           (click)="removeSubAttribute(attribute.id)"
                         ></button>
                      </tui-chip>
                   }
                </div>
 
-               <button
-                  tuiButton
-                  type="button"
-                  size="m"
-                  class="light-button"
-                  iconEnd="plus"
+               <tui-textfield
+                  tuiChevron
+                  tuiTextfieldSize="m"
+                  class="attribute-select-field"
+                  [stringify]="stringifyAttribute"
+                  [tuiTextfieldCleaner]="true"
                >
-                  Добавить атрибут
-               </button>
+                  <input
+                     tuiComboBox
+                     [formControl]="subAttributeControl"
+                     [matcher]="attributeSelectionMatcher"
+                     placeholder="Добавить атрибут"
+                  />
+                  <tui-data-list-wrapper
+                     *tuiTextfieldDropdown
+                     new
+                     [items]="subTableAttributes() | tuiFilterByInput: attributeMatcher"
+                  />
+               </tui-textfield>
             </div>
          </section>
 
          <section class="relation-section relation-section_type">
-            <tui-textfield
-               tuiChevron
-               tuiTextfieldSize="m"
-               class="relation-select-field"
-               [stringify]="stringify"
-            >
-               <input
-                  tuiSelect
-                  [(ngModel)]="relationType"
-                  placeholder="Тип связи"
-               />
-               <tui-data-list-wrapper
-                  *tuiTextfieldDropdown
-                  new
-                  [items]="relationTypeOptions"
-               />
-            </tui-textfield>
+            <label class="relation-field">
+               <tui-textfield
+                  tuiChevron
+                  tuiTextfieldSize="l"
+                  class="relation-select-field"
+                  [stringify]="stringifyOption"
+               >
+                  <label tuiLabel>
+                     Тип связи
+                  </label>
+                  <input
+                     tuiSelect
+                     [(ngModel)]="selectedCardinality"
+                     placeholder="Тип связи"
+                  />
+                  <tui-data-list-wrapper
+                     *tuiTextfieldDropdown
+                     new
+                     [items]="cardinalityOptions"
+                  />
+               </tui-textfield>
+            </label>
+         </section>
+
+         <section class="relation-options-row">
+            <label class="relation-field">
+               <tui-textfield
+                  tuiChevron
+                  tuiTextfieldSize="l"
+                  class="relation-select-field"
+                  [stringify]="stringifyOption"
+               >
+                  <label tuiLabel>
+                     При обновлении
+                  </label>
+                  <input
+                     tuiSelect
+                     [(ngModel)]="selectedOnUpdateOption"
+                     placeholder="При обновлении"
+                  />
+                  <tui-data-list-wrapper
+                     *tuiTextfieldDropdown
+                     new
+                     [items]="actionOptions"
+                  />
+               </tui-textfield>
+            </label>
+
+            <label class="relation-field">
+               <tui-textfield
+                  tuiChevron
+                  tuiTextfieldSize="l"
+                  class="relation-select-field"
+                  [stringify]="stringifyOption"
+               >
+                  <label tuiLabel>
+                     При удалении
+                  </label>
+                  <input
+                     tuiSelect
+                     [(ngModel)]="selectedOnDeleteOption"
+                     placeholder="При удалении"
+                  />
+                  <tui-data-list-wrapper
+                     *tuiTextfieldDropdown
+                     new
+                     [items]="actionOptions"
+                  />
+               </tui-textfield>
+            </label>
          </section>
       </div>
 
@@ -156,6 +260,7 @@
             type="button"
             size="m"
             class="blue-button round-button"
+            (click)="saveRelationship()"
          >
             Сохранить
          </button>

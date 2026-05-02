@@ -9,8 +9,10 @@ main {
    align-items: center;
 
    background-color: var(--light-gray);
-   height: calc(100vh - 66px);
    /* высота header-a = иконка 36 px и 3 отступа по 10 px*/
+   height: calc(100vh - 66px);
+   padding: 0 1.5rem;
+   box-sizing: border-box;
    overflow: hidden;
 }
 
@@ -24,8 +26,8 @@ main {
 .white-rect {
    background-color: white;
    border-radius: 5rem;
-   height: calc(100% - 5vw);
-   width: calc(100% - 10vw);
+   height: calc(100% - 3rem);
+   width: 100%;
 }
 
 .horizontal-list {

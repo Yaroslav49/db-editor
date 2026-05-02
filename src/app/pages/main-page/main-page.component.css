@@ -1,0 +1,33 @@
+.editor-page {
+   display: flex;
+   gap: 1.5rem;
+   padding: 1.5rem 1.5rem 0;
+   overflow: hidden;
+}
+
+.editor-content {
+   width: max(30vw, 360px);
+   min-width: 0;
+   height: 100%;
+   min-height: 0;
+   flex: 0 0 max(30vw, 360px);
+}
+
+.editor-content-inner {
+   padding-right: 0.75rem;
+   box-sizing: border-box;
+}
+
+:host ::ng-deep .editor-content-inner .main-page {
+   width: 100%;
+   height: auto;
+   min-height: 100%;
+   padding: 0;
+   background-color: transparent;
+}
+
+.schema-content {
+   flex: 1 1 auto;
+   min-width: 0;
+   height: calc(100% - 1.5rem);
+}
