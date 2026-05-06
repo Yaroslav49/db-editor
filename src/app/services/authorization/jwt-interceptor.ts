@@ -17,8 +17,7 @@ export class JwtInterceptor implements HttpInterceptor {
          let decoded = Object(jwtDecode(token));
          let nowSeconds = new Date().getTime() / 1000;
          if (nowSeconds >= decoded.exp) { // сбрасываем невалидный jwt
-            localStorage.removeItem('jwt');
-            this.authService.isLoggedIn = false;
+            this.authService.logout();
             this.router.navigateByUrl('/');
             return next.handle(req);
          }

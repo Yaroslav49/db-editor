@@ -1,5 +1,5 @@
 import { HttpClient } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
+import { inject, Injectable, signal } from "@angular/core";
 import { catchError, map, Observable, of } from "rxjs";
 import { jwtDecode } from 'jwt-decode';
 import { environment } from "../../../environments/environment";
@@ -9,21 +9,16 @@ export class AuthorizationService {
    private readonly http = inject(HttpClient);
    private readonly apiUrl = environment.apiUrl;
    
-   isLoggedIn: boolean;
-   loginName: string = '';
+   isLoggedIn = signal<boolean>(false);
+   loginName = signal<string>('');
 
    constructor() {
-      var token = localStorage.getItem('jwt');
-      this.isLoggedIn = (token != null)
-      if (token != null) {
-         let decoded = Object(jwtDecode(token));
-         console.log(decoded);
-         this.loginName = decoded.sub ? decoded.sub : '';
-      }
+      const token = localStorage.getItem('jwt');
+      this.setAuthStateFromToken(token);
    }
 
    isAuthenticated(): boolean {
-      return this.isLoggedIn;
+      return this.isLoggedIn();
    }
 
    login(login: string, password: string): Observable<boolean> {
@@ -32,14 +27,11 @@ export class AuthorizationService {
          .pipe(
             map(response => {
                localStorage.setItem('jwt', response.token);
-               let decoded = Object(jwtDecode(response.token));
-               console.log(decoded);
-               this.loginName = decoded.sub ? decoded.sub : '';
-               this.isLoggedIn = true;
+               this.setAuthStateFromToken(response.token);
                return true;
             }),
             catchError(error => {
-               this.isLoggedIn = false;
+               this.resetAuthState();
                console.info(error.error.error);
                return of(false);
             })
@@ -48,7 +40,7 @@ export class AuthorizationService {
 
    logout(): void {
       localStorage.removeItem('jwt');
-      this.isLoggedIn = false;
+      this.resetAuthState();
    }
 
    register(login: string, password: string): Observable<number> {
@@ -57,17 +49,30 @@ export class AuthorizationService {
          .pipe(
             map(response => {
                localStorage.setItem('jwt', response.token);
-               let decoded = Object(jwtDecode(response.token));
-               console.log(decoded);
-               this.loginName = decoded.sub ? decoded.sub : '';
-               this.isLoggedIn = true;
+               this.setAuthStateFromToken(response.token);
                return 200;
             }),
             catchError(response => {
-               this.isLoggedIn = false;
+               this.resetAuthState();
                return of(response.status);              
             })
          );
+   }
+
+   private setAuthStateFromToken(token: string | null): void {
+      if (!token) {
+         this.resetAuthState();
+         return;
+      }
+
+      const decoded = Object(jwtDecode(token));
+      this.loginName.set(decoded.sub ? decoded.sub : '');
+      this.isLoggedIn.set(true);
+   }
+
+   private resetAuthState(): void {
+      this.loginName.set('');
+      this.isLoggedIn.set(false);
    }
 
 }

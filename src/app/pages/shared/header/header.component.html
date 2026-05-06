@@ -1,4 +1,4 @@
-﻿<div class="header-bg">
+<div class="header-bg">
    <a routerLink="/" class="logo-link">
       <img src="images/full_logo.png" class="logo">
    </a>
@@ -7,9 +7,14 @@
 
    <div class="header-actions">
       @if (authService.isAuthenticated()) {
-         <div class="user-info">
-            <tui-icon icon="@tui.user" class="user-icon" />
-            <span class="user-name">{{ authService.loginName }}</span>
+         <div class="user-menu">
+            <div class="user-info">
+               <tui-icon icon="@tui.user" class="user-icon" />
+               <span class="user-name">{{ authService.loginName() }}</span>
+            </div>
+            <div class="user-dropdown">
+               <button tuiButton size="m" appearance="flat-grayscale" class="logout-button" (click)="logout()">Выйти</button>
+            </div>
          </div>
       } @else {
          <button tuiButton size="m" class="light-button auth-button" (click)="dialogAuthService.showAuthDialog()">Войти</button>

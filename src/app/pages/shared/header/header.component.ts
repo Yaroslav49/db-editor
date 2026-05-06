@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TuiButton, TuiIcon } from '@taiga-ui/core';
 import { AuthorizationService } from '../../../services/authorization/authorization.service';
 import { DialogAuthorizationService } from '../../../shared/services/dialog-authorization.service';
@@ -14,4 +14,10 @@ import { DialogAuthorizationService } from '../../../shared/services/dialog-auth
 export class HeaderComponent {
    protected dialogAuthService = inject(DialogAuthorizationService);
    protected authService = inject(AuthorizationService);
+   private readonly router = inject(Router);
+
+   protected logout(): void {
+      this.authService.logout();
+      this.router.navigateByUrl('/');
+   }
 }
