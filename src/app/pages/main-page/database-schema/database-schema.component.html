@@ -1,3 +1,50 @@
 <div class="database-schema">
-   Здесь будет схема
+   <ngx-graph
+      class="schema-graph"
+      [view]="view"
+      [nodes]="nodes()"
+      [links]="links()"
+      [layout]="layout"
+      [layoutSettings]="layoutSettings"
+      [update$]="update$"
+      [draggingEnabled]="true"
+      [panningEnabled]="true"
+      [enableZoom]="true"
+      [autoCenter]="true"
+      [autoZoom]="false"
+      [animate]="false"
+   >
+      <ng-template #nodeTemplate let-node>
+         <svg:g class="schema-node">
+            <svg:foreignObject
+               [attr.width]="node.dimension.width"
+               [attr.height]="node.dimension.height"
+            >
+               <xhtml:div class="schema-node-content">
+                  <app-database-table-node [table]="node.data" />
+               </xhtml:div>
+            </svg:foreignObject>
+         </svg:g>
+      </ng-template>
+
+      <ng-template #linkTemplate let-link>
+         <svg:g class="schema-link">
+            <svg:path class="schema-link-line" [attr.d]="getCenteredLinkPath(link)"></svg:path>
+
+            <svg:text
+               class="schema-link-label"
+               [attr.transform]="'translate(' + getSourceCardinalityPosition(link) + ')'"
+            >
+               {{ link.data.sourceCardinality }}
+            </svg:text>
+
+            <svg:text
+               class="schema-link-label"
+               [attr.transform]="'translate(' + getTargetCardinalityPosition(link) + ')'"
+            >
+               {{ link.data.targetCardinality }}
+            </svg:text>
+         </svg:g>
+      </ng-template>
+   </ngx-graph>
 </div>

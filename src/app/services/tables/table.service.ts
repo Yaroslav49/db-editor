@@ -2,6 +2,7 @@ import { HttpClient, HttpResponse } from "@angular/common/http";
 import { inject, Injectable, signal } from "@angular/core";
 import { catchError, map, Observable, of } from "rxjs";
 import { environment } from "../../../environments/environment";
+import { DatabaseSchemaService } from "../database-schema/database-schema.service";
 import { ApiResponse } from "../../shared/model/http/api-response.model";
 import { SaveTableAttributeRequest } from "../../shared/model/tables/save-table-attribute-request.model";
 import { TableAttribute } from "../../shared/model/tables/table-attribute.model";
@@ -12,6 +13,7 @@ import { buildErrorResponse } from "../../shared/utils/http-error.utils";
 @Injectable({ providedIn: 'root' })
 export class TableService {
    private readonly http = inject(HttpClient);
+   private readonly databaseSchemaService = inject(DatabaseSchemaService);
    private readonly apiUrl = environment.apiUrl;
 
    private tablesSignal = signal<Table[]>([]);
@@ -58,6 +60,7 @@ export class TableService {
             map(response => {
                const table = this.getResponseBody(response);
                this.tablesSignal.update(tables => [...tables, table]);
+               this.databaseSchemaService.addTable(table);
 
                return {
                   status: 'ok',
@@ -82,6 +85,12 @@ export class TableService {
                      ? { ...table, name: updatedTable.name }
                      : table
                );
+               const currentTable = this.currentTableSignal();
+               this.databaseSchemaService.updateTable(
+                  currentTable?.id === tableId
+                     ? currentTable
+                     : { id: updatedTable.id, name: updatedTable.name, attributes: [] }
+               );
 
                return {
                   status: 'ok',
@@ -100,6 +109,7 @@ export class TableService {
                this.tablesSignal.update(tables =>
                   tables.filter(table => table.id !== tableId)
                );
+               this.databaseSchemaService.removeTable(tableId);
                if (this.currentTableSignal()?.id === tableId) {
                   this.currentTableSignal.set(null);
                }
@@ -140,11 +150,15 @@ export class TableService {
          .pipe(
             map(response => {
                const createdAttribute = this.getResponseBody(response);
+               let updatedTable: TableDetails | null = null;
                this.currentTableSignal.update(table =>
                   table?.id === tableId
-                     ? { ...table, attributes: [...table.attributes, createdAttribute] }
+                     ? updatedTable = { ...table, attributes: [...table.attributes, createdAttribute] }
                      : table
                );
+               if (updatedTable) {
+                  this.databaseSchemaService.updateTable(updatedTable);
+               }
 
                return {
                   status: 'ok',
@@ -161,9 +175,10 @@ export class TableService {
          .pipe(
             map(response => {
                const updatedAttribute = this.getResponseBody(response);
+               let updatedTable: TableDetails | null = null;
                this.currentTableSignal.update(table =>
                   table
-                     ? {
+                     ? updatedTable = {
                         ...table,
                         attributes: table.attributes.map(existingAttribute =>
                            existingAttribute.id === attributeId ? updatedAttribute : existingAttribute
@@ -171,6 +186,9 @@ export class TableService {
                      }
                      : table
                );
+               if (updatedTable) {
+                  this.databaseSchemaService.updateTable(updatedTable);
+               }
 
                return {
                   status: 'ok',
@@ -186,14 +204,18 @@ export class TableService {
       return this.http.delete(`${this.apiUrl}/tables/attributes/${attributeId}`, { observe: 'response' })
          .pipe(
             map(response => {
+               let updatedTable: TableDetails | null = null;
                this.currentTableSignal.update(table =>
                   table
-                     ? {
+                     ? updatedTable = {
                         ...table,
                         attributes: table.attributes.filter(attribute => attribute.id !== attributeId)
                      }
                      : table
                );
+               if (updatedTable) {
+                  this.databaseSchemaService.updateTable(updatedTable);
+               }
 
                return {
                   status: 'ok',

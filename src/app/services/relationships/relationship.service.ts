@@ -2,6 +2,7 @@ import { HttpClient, HttpResponse } from "@angular/common/http";
 import { inject, Injectable, signal } from "@angular/core";
 import { catchError, map, Observable, of } from "rxjs";
 import { environment } from "../../../environments/environment";
+import { DatabaseSchemaService } from "../database-schema/database-schema.service";
 import { ApiResponse } from "../../shared/model/http/api-response.model";
 import { RelationshipDetails } from "../../shared/model/relationships/relationship-details.model";
 import { Relationship } from "../../shared/model/relationships/relationship.model";
@@ -11,6 +12,7 @@ import { buildErrorResponse } from "../../shared/utils/http-error.utils";
 @Injectable({ providedIn: 'root' })
 export class RelationshipService {
    private readonly http = inject(HttpClient);
+   private readonly databaseSchemaService = inject(DatabaseSchemaService);
    private readonly apiUrl = environment.apiUrl;
 
    private relationshipsSignal = signal<Relationship[]>([]);
@@ -57,10 +59,10 @@ export class RelationshipService {
          observe: 'response'
       }).pipe(
          map(response => {
-            const relationship = this.getResponseBody(response);
-            this.currentRelationshipSignal.set(relationship);
+               const relationship = this.getResponseBody(response);
+               this.currentRelationshipSignal.set(relationship);
 
-            return {
+               return {
                status: 'ok',
                statusCode: response.status,
                data: relationship
@@ -79,9 +81,10 @@ export class RelationshipService {
          observe: 'response'
       }).pipe(
          map(response => {
-            const createdRelationship = this.getResponseBody(response);
-            this.currentRelationshipSignal.set(createdRelationship);
-            this.relationshipsSignal.update(relationships => [
+               const createdRelationship = this.getResponseBody(response);
+               this.currentRelationshipSignal.set(createdRelationship);
+               this.databaseSchemaService.updateRelationship(createdRelationship);
+               this.relationshipsSignal.update(relationships => [
                ...relationships,
                { id: createdRelationship.id, name: createdRelationship.name }
             ]);
@@ -113,6 +116,7 @@ export class RelationshipService {
                      ? { ...relationship, name: updatedRelationship.name }
                      : relationship
                );
+               this.databaseSchemaService.updateRelationshipName(updatedRelationship);
 
                return {
                   status: 'ok',
@@ -134,9 +138,10 @@ export class RelationshipService {
          observe: 'response'
       }).pipe(
          map(response => {
-            const updatedRelationship = this.getResponseBody(response);
-            this.currentRelationshipSignal.set(updatedRelationship);
-            this.relationshipsSignal.update(relationships =>
+               const updatedRelationship = this.getResponseBody(response);
+               this.currentRelationshipSignal.set(updatedRelationship);
+               this.databaseSchemaService.updateRelationship(updatedRelationship);
+               this.relationshipsSignal.update(relationships =>
                relationships.map(relationship =>
                   relationship.id === relationshipId
                      ? { ...relationship, name: updatedRelationship.name }
@@ -161,6 +166,7 @@ export class RelationshipService {
                this.relationshipsSignal.update(relationships =>
                   relationships.filter(relationship => relationship.id !== relationshipId)
                );
+               this.databaseSchemaService.removeRelationship(relationshipId);
                if (this.currentRelationshipSignal()?.id === relationshipId) {
                   this.currentRelationshipSignal.set(null);
                }

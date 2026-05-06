@@ -1,6 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { RouterOutlet } from '@angular/router';
 import { TuiScrollbar } from '@taiga-ui/core';
+import { AlertService } from '../../services/alert-service/alert.service';
+import { DatabaseSchemaService } from '../../services/database-schema/database-schema.service';
+import { DataTypeService } from '../../services/data-types/data-type.service';
 import { DatabaseSchemaComponent } from './database-schema/database-schema.component';
 
 @Component({
@@ -10,4 +15,33 @@ import { DatabaseSchemaComponent } from './database-schema/database-schema.compo
    styleUrl: './main-page.component.css',
    changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class MainPageComponent {}
+export class MainPageComponent implements OnInit {
+   private readonly activatedRoute = inject(ActivatedRoute);
+   private readonly destroyRef = inject(DestroyRef);
+   private readonly alertService = inject(AlertService);
+   private readonly databaseSchemaService = inject(DatabaseSchemaService);
+   private readonly dataTypeService = inject(DataTypeService);
+
+   public ngOnInit(): void {
+      this.activatedRoute.params
+         .pipe(takeUntilDestroyed(this.destroyRef))
+         .subscribe(params => {
+            const schemeId = Number(params['id']);
+
+            if (Number.isNaN(schemeId)) {
+               this.alertService.showError('Не удалось определить схему');
+               this.databaseSchemaService.setSchema(null);
+               return;
+            }
+
+            this.dataTypeService.updateDataTypes();
+            this.databaseSchemaService.loadSchema(schemeId).subscribe(response => {
+               if (response.status === 'ok') {
+                  return;
+               }
+
+               this.alertService.showError('Не удалось загрузить схему базы данных');
+            });
+         });
+   }
+}

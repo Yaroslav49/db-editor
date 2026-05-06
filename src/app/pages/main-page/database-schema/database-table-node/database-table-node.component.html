@@ -1,0 +1,23 @@
+<div class="database-table-node">
+   <table class="database-table">
+      <thead>
+         <tr>
+            <th colspan="2">{{ table.name }}</th>
+         </tr>
+      </thead>
+
+      <tbody>
+         @for (attribute of table.attributes; track attribute.name) {
+            <tr>
+               <td>{{ attribute.name }}</td>
+               <td class="muted">{{ attribute.type }}</td>
+            </tr>
+         }
+         @empty {
+            <tr>
+               <td colspan="2">Нет атрибутов</td>
+            </tr>
+         }
+      </tbody>
+   </table>
+</div>
