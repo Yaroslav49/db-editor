@@ -5,12 +5,11 @@
       [nodes]="nodes()"
       [links]="links()"
       [layout]="layout"
-      [layoutSettings]="layoutSettings"
       [update$]="update$"
       [draggingEnabled]="true"
       [panningEnabled]="true"
       [enableZoom]="true"
-      [autoCenter]="true"
+      [autoCenter]="false"
       [autoZoom]="false"
       [animate]="false"
    >
@@ -29,7 +28,7 @@
 
       <ng-template #linkTemplate let-link>
          <svg:g class="schema-link">
-            <svg:path class="schema-link-line" [attr.d]="getCenteredLinkPath(link)"></svg:path>
+            <svg:path class="line schema-link-line" [attr.d]="getCenteredLinkPath(link)"></svg:path>
 
             <svg:text
                class="schema-link-label"

@@ -19,6 +19,12 @@ import { buildErrorResponse } from '../../shared/utils/http-error.utils';
 export class DatabaseSchemaService {
    private readonly http = inject(HttpClient);
    private readonly apiUrl = environment.apiUrl;
+   private readonly tablePositionsStorageKeyPrefix = 'database-schema-table-positions';
+   private readonly gridStartX = 160;
+   private readonly gridStartY = 120;
+   private readonly gridColumnGap = 380;
+   private readonly gridRowGap = 260;
+   private readonly gridColumns = 3;
 
    private readonly schemaSignal = signal<DatabaseSchemaDetails | null>(null);
    private readonly tablePositionsSignal = signal<Record<number, NodePosition>>({});
@@ -55,21 +61,61 @@ export class DatabaseSchemaService {
 
    public setSchema(schema: DatabaseSchemaDetails | null): void {
       this.schemaSignal.set(schema);
-      this.tablePositionsSignal.set({});
-      this.layoutFixedSignal.set(false);
+
+      if (!schema) {
+         this.tablePositionsSignal.set({});
+         this.layoutFixedSignal.set(false);
+         return;
+      }
+
+      const positions = this.getSyncedTablePositions(schema.scheme.id, schema.tables);
+      this.tablePositionsSignal.set(positions);
+      this.layoutFixedSignal.set(true);
    }
 
    public fixTablePositions(positions: Record<number, NodePosition>): void {
-      this.tablePositionsSignal.set({
+      const schema = this.schemaSignal();
+      const nextPositions = {
          ...this.tablePositionsSignal(),
          ...positions
-      });
+      };
+
+      this.tablePositionsSignal.set(nextPositions);
+
+      if (schema) {
+         this.saveTablePositions(schema.scheme.id, nextPositions);
+      }
+
       this.layoutFixedSignal.set(true);
    }
 
    public clearTablePositions(): void {
+      const schema = this.schemaSignal();
+
       this.tablePositionsSignal.set({});
+
+      if (schema) {
+         this.removeTablePositions(schema.scheme.id);
+      }
+
       this.layoutFixedSignal.set(false);
+   }
+
+   public updateTablePosition(tableId: number, position: NodePosition): void {
+      const schema = this.schemaSignal();
+
+      if (!schema) {
+         return;
+      }
+
+      const positions = {
+         ...this.tablePositionsSignal(),
+         [tableId]: position
+      };
+
+      this.tablePositionsSignal.set(positions);
+      this.saveTablePositions(schema.scheme.id, positions);
+      this.layoutFixedSignal.set(true);
    }
 
    public addTable(table: Table): void {
@@ -93,6 +139,9 @@ export class DatabaseSchemaService {
          const relationships = schema.relationships.map(relationship =>
             this.syncRelationshipTableData(relationship, table)
          );
+         const positions = this.getSyncedTablePositions(schema.scheme.id, tables);
+
+         this.tablePositionsSignal.set(positions);
 
          return {
             ...schema,
@@ -116,6 +165,13 @@ export class DatabaseSchemaService {
             )
          };
       });
+
+      const schema = this.schemaSignal();
+
+      if (schema) {
+         const positions = this.getSyncedTablePositions(schema.scheme.id, schema.tables);
+         this.tablePositionsSignal.set(positions);
+      }
    }
 
    public updateRelationship(relationship: RelationshipDetails | DatabaseSchemaRelationship): void {
@@ -198,5 +254,90 @@ export class DatabaseSchemaService {
       }
 
       return response.body;
+   }
+
+   private getSyncedTablePositions(schemeId: number, tables: TableDetails[]): Record<number, NodePosition> {
+      const savedPositions = this.loadTablePositions(schemeId);
+      const syncedPositions: Record<number, NodePosition> = {};
+      const usedPositions = new Set<string>();
+
+      for (const table of tables) {
+         const savedPosition = savedPositions[table.id];
+         const position = this.isValidPosition(savedPosition)
+            ? savedPosition
+            : this.getNextGridPosition(usedPositions);
+
+         syncedPositions[table.id] = position;
+         usedPositions.add(this.getPositionKey(position));
+      }
+
+      this.saveTablePositions(schemeId, syncedPositions);
+
+      return syncedPositions;
+   }
+
+   private loadTablePositions(schemeId: number): Record<number, NodePosition> {
+      const storage = this.getStorage();
+
+      if (!storage) {
+         return {};
+      }
+
+      const value = storage.getItem(this.getTablePositionsStorageKey(schemeId));
+
+      if (!value) {
+         return {};
+      }
+
+      try {
+         return JSON.parse(value) as Record<number, NodePosition>;
+      } catch {
+         return {};
+      }
+   }
+
+   private saveTablePositions(schemeId: number, positions: Record<number, NodePosition>): void {
+      this.getStorage()?.setItem(
+         this.getTablePositionsStorageKey(schemeId),
+         JSON.stringify(positions)
+      );
+   }
+
+   private removeTablePositions(schemeId: number): void {
+      this.getStorage()?.removeItem(this.getTablePositionsStorageKey(schemeId));
+   }
+
+   private getTablePositionsStorageKey(schemeId: number): string {
+      return `${this.tablePositionsStorageKeyPrefix}:${schemeId}`;
+   }
+
+   private getNextGridPosition(usedPositions: Set<string>): NodePosition {
+      let index = 0;
+
+      while (true) {
+         const position = {
+            x: this.gridStartX + index % this.gridColumns * this.gridColumnGap,
+            y: this.gridStartY + Math.floor(index / this.gridColumns) * this.gridRowGap
+         };
+
+         if (!usedPositions.has(this.getPositionKey(position))) {
+            return position;
+         }
+
+         index++;
+      }
+   }
+
+   private getPositionKey(position: NodePosition): string {
+      return `${position.x}:${position.y}`;
+   }
+
+   private isValidPosition(position: NodePosition | undefined): position is NodePosition {
+      return typeof position?.x === 'number' && Number.isFinite(position.x) &&
+         typeof position.y === 'number' && Number.isFinite(position.y);
+   }
+
+   private getStorage(): Storage | null {
+      return typeof localStorage === 'undefined' ? null : localStorage;
    }
 }

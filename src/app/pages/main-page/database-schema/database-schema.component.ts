@@ -11,12 +11,13 @@ import {
    ViewChild
 } from '@angular/core';
 import {
-   Alignment,
    Edge,
    GraphComponent,
+   Graph,
+   Layout,
    NgxGraphModule,
    Node,
-   Orientation
+   NodePosition
 } from '@swimlane/ngx-graph';
 import { Subject } from 'rxjs';
 import { DatabaseSchemaService } from '../../../services/database-schema/database-schema.service';
@@ -42,6 +43,8 @@ interface GraphPoint {
    x: number;
    y: number;
 }
+
+type GraphNodeEndpoint = string | { id: string };
 
 @Component({
    selector: 'app-database-schema',
@@ -71,25 +74,24 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
    protected readonly containerWidth = signal(this.view[0]);
    protected readonly update$ = new Subject<void>();
    protected readonly schema = this.databaseSchemaService.schema;
-   protected readonly layout = 'dagre';
-   protected readonly layoutSettings = {
-      orientation: Orientation.LEFT_TO_RIGHT,
-      align: Alignment.CENTER,
-      marginX: 60,
-      marginY: 45,
-      edgePadding: 90,
-      rankPadding: 90,
-      nodePadding: 45
+   protected readonly tablePositions = this.databaseSchemaService.tablePositions;
+   protected readonly layout: Layout = {
+      settings: { multigraph: true },
+      run: (graph: Graph) => this.updateGraphEdges(graph),
+      updateEdge: (graph: Graph, edge: Edge) => this.updateGraphEdge(graph, edge),
+      onDragEnd: node => this.saveTablePosition(node)
    };
 
    protected readonly nodes = computed<DatabaseSchemaNode[]>(() => {
       const schema = this.schema();
       const tables = schema?.tables ?? [];
       const width = this.getAdaptiveTableWidth(tables, this.containerWidth());
+      const tablePositions = this.tablePositions();
 
       return tables.map(table => ({
          id: String(table.id),
          label: table.name,
+         position: tablePositions[table.id],
          dimension: {
             width,
             height: this.getAdaptiveTableHeight(table)
@@ -200,11 +202,97 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
       };
    }
 
-   private getNodeById(nodeId: string | { id: string }): DatabaseSchemaNode | undefined {
-      const id = typeof nodeId === 'string' ? nodeId : nodeId.id;
+   private getNodeById(nodeId: GraphNodeEndpoint): DatabaseSchemaNode | undefined {
+      const id = this.getEndpointId(nodeId);
       const renderedNode = this.graphComponent?.graph?.nodes.find(node => node.id === id);
 
       return renderedNode as DatabaseSchemaNode | undefined ?? this.nodes().find(node => node.id === id);
+   }
+
+   private updateGraphEdges(graph: Graph): Graph {
+      for (const edge of graph.edges) {
+         this.updateEdgePoints(graph, edge);
+      }
+
+      graph.edgeLabels = graph.edges.reduce<Record<string, Edge>>((edgeLabels, edge) => {
+         edgeLabels[this.getEdgeLabelKey(edge)] = edge;
+
+         return edgeLabels;
+      }, {});
+
+      return graph;
+   }
+
+   private updateGraphEdge(graph: Graph, edge: Edge): Graph {
+      this.updateEdgePoints(graph, edge);
+
+      graph.edgeLabels = {
+         ...graph.edgeLabels,
+         [this.getEdgeLabelKey(edge)]: edge
+      };
+
+      return graph;
+   }
+
+   private updateEdgePoints(graph: Graph, edge: Edge): void {
+      const sourceNode = this.getGraphNodeByEndpoint(graph, edge.source);
+      const targetNode = this.getGraphNodeByEndpoint(graph, edge.target);
+
+      if (!sourceNode?.position || !sourceNode.dimension || !targetNode?.position || !targetNode.dimension) {
+         edge.points = [];
+         return;
+      }
+
+      const direction = sourceNode.position.x <= targetNode.position.x ? 1 : -1;
+      const source = {
+         x: sourceNode.position.x + direction * sourceNode.dimension.width / 2,
+         y: sourceNode.position.y
+      };
+      const target = {
+         x: targetNode.position.x - direction * targetNode.dimension.width / 2,
+         y: targetNode.position.y
+      };
+      const middleX = source.x + (target.x - source.x) / 2;
+
+      edge.points = [
+         source,
+         { x: middleX, y: source.y },
+         { x: middleX, y: target.y },
+         target
+      ];
+   }
+
+   private getGraphNodeByEndpoint(graph: Graph, endpoint: GraphNodeEndpoint): Node | undefined {
+      const id = this.getEndpointId(endpoint);
+
+      return graph.nodes.find(node => node.id === id);
+   }
+
+   private getEndpointId(endpoint: GraphNodeEndpoint): string {
+      return typeof endpoint === 'string' ? endpoint : endpoint.id;
+   }
+
+   private getEdgeLabelKey(edge: Edge): string {
+      return `${this.getEndpointId(edge.source)}${this.getEndpointId(edge.target)}${edge.id ?? ''}`;
+   }
+
+   private saveTablePosition(node: Node | undefined): void {
+      if (!node) {
+         return;
+      }
+
+      const tableId = Number(node.id);
+
+      if (!Number.isFinite(tableId) || !this.isValidPosition(node.position)) {
+         return;
+      }
+
+      this.databaseSchemaService.updateTablePosition(tableId, node.position);
+   }
+
+   private isValidPosition(position: NodePosition | undefined): position is NodePosition {
+      return typeof position?.x === 'number' && Number.isFinite(position.x) &&
+         typeof position.y === 'number' && Number.isFinite(position.y);
    }
 
    private getAdaptiveTableWidth(tables: TableDetails[], containerWidth: number): number {
