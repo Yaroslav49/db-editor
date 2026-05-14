@@ -1,6 +1,6 @@
 <div class="database-schema">
    <ngx-graph
-      class="schema-graph"
+      class="chart-container schema-graph"
       [view]="view"
       [nodes]="nodes()"
       [links]="links()"
@@ -14,7 +14,7 @@
       [animate]="false"
    >
       <ng-template #nodeTemplate let-node>
-         <svg:g class="schema-node">
+         <svg:g class="node">
             <svg:foreignObject
                [attr.width]="node.dimension.width"
                [attr.height]="node.dimension.height"
@@ -28,7 +28,7 @@
 
       <ng-template #linkTemplate let-link>
          <svg:g class="schema-link">
-            <svg:path class="line schema-link-line" [attr.d]="getCenteredLinkPath(link)"></svg:path>
+            <svg:path class="schema-link-line" [attr.d]="getCenteredLinkPath(link)"></svg:path>
 
             <svg:text
                class="schema-link-label"
