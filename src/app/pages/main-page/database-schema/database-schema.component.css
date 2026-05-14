@@ -38,6 +38,7 @@
    stroke: var(--middle-gray);
    stroke-width: 2;
    stroke-linecap: round;
+
 }
 
 .schema-link-label {
