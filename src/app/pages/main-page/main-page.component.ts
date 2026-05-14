@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { RouterOutlet } from '@angular/router';
 import { TuiScrollbar } from '@taiga-ui/core';
+import { distinctUntilChanged, map } from 'rxjs';
 import { AlertService } from '../../services/alert-service/alert.service';
 import { DatabaseSchemaService } from '../../services/database-schema/database-schema.service';
 import { DataTypeService } from '../../services/data-types/data-type.service';
@@ -24,10 +25,12 @@ export class MainPageComponent implements OnInit {
 
    public ngOnInit(): void {
       this.activatedRoute.params
-         .pipe(takeUntilDestroyed(this.destroyRef))
-         .subscribe(params => {
-            const schemeId = Number(params['id']);
-
+         .pipe(
+            map(params => Number(params['id'])),
+            distinctUntilChanged(),
+            takeUntilDestroyed(this.destroyRef)
+         )
+         .subscribe(schemeId => {
             if (Number.isNaN(schemeId)) {
                this.alertService.showError('Не удалось определить схему');
                this.databaseSchemaService.setSchema(null);

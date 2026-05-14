@@ -1,5 +1,5 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { NodePosition } from '@swimlane/ngx-graph';
 import { catchError, map, Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -15,6 +15,11 @@ import { Table } from '../../shared/model/tables/table.model';
 import { TableDetails } from '../../shared/model/tables/table-details.model';
 import { buildErrorResponse } from '../../shared/utils/http-error.utils';
 
+interface DatabaseSchemaState {
+   schema: DatabaseSchemaDetails | null;
+   tablePositions: Record<number, NodePosition>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DatabaseSchemaService {
    private readonly http = inject(HttpClient);
@@ -26,8 +31,12 @@ export class DatabaseSchemaService {
    private readonly gridRowGap = 260;
    private readonly gridColumns = 3;
 
-   private readonly schemaSignal = signal<DatabaseSchemaDetails | null>(null);
-   private readonly tablePositionsSignal = signal<Record<number, NodePosition>>({});
+   private readonly stateSignal = signal<DatabaseSchemaState>({
+      schema: null,
+      tablePositions: {}
+   });
+   private readonly schemaSignal = computed(() => this.stateSignal().schema);
+   private readonly tablePositionsSignal = computed(() => this.stateSignal().tablePositions);
    private readonly layoutFixedSignal = signal(false);
 
    public get schema() {
@@ -43,6 +52,16 @@ export class DatabaseSchemaService {
    }
 
    public loadSchema(schemeId: number): Observable<ApiResponse<DatabaseSchemaDetails>> {
+      const currentSchema = this.schemaSignal();
+
+      if (currentSchema?.scheme.id === schemeId) {
+         return of({
+            status: 'ok',
+            statusCode: 200,
+            data: currentSchema
+         } as ApiResponse<DatabaseSchemaDetails>);
+      }
+
       return this.http.get<DatabaseSchemaDetails>(`${this.apiUrl}/schemes/${schemeId}`, { observe: 'response' })
          .pipe(
             map(response => {
@@ -60,16 +79,20 @@ export class DatabaseSchemaService {
    }
 
    public setSchema(schema: DatabaseSchemaDetails | null): void {
-      this.schemaSignal.set(schema);
-
       if (!schema) {
-         this.tablePositionsSignal.set({});
+         this.stateSignal.set({
+            schema: null,
+            tablePositions: {}
+         });
          this.layoutFixedSignal.set(false);
          return;
       }
 
       const positions = this.getSyncedTablePositions(schema.scheme.id, schema.tables);
-      this.tablePositionsSignal.set(positions);
+      this.stateSignal.set({
+         schema,
+         tablePositions: positions
+      });
       this.layoutFixedSignal.set(true);
    }
 
@@ -80,7 +103,7 @@ export class DatabaseSchemaService {
          ...positions
       };
 
-      this.tablePositionsSignal.set(nextPositions);
+      this.updateTablePositions(nextPositions);
 
       if (schema) {
          this.saveTablePositions(schema.scheme.id, nextPositions);
@@ -92,7 +115,7 @@ export class DatabaseSchemaService {
    public clearTablePositions(): void {
       const schema = this.schemaSignal();
 
-      this.tablePositionsSignal.set({});
+      this.updateTablePositions({});
 
       if (schema) {
          this.removeTablePositions(schema.scheme.id);
@@ -113,7 +136,7 @@ export class DatabaseSchemaService {
          [tableId]: position
       };
 
-      this.tablePositionsSignal.set(positions);
+      this.updateTablePositions(positions);
       this.saveTablePositions(schema.scheme.id, positions);
       this.layoutFixedSignal.set(true);
    }
@@ -127,11 +150,12 @@ export class DatabaseSchemaService {
    }
 
    public updateTable(table: TableDetails): void {
-      this.schemaSignal.update(schema => {
-         if (!schema) {
-            return schema;
+      this.stateSignal.update(state => {
+         if (!state.schema) {
+            return state;
          }
 
+         const schema = state.schema;
          const existingTable = schema.tables.some(item => item.id === table.id);
          const tables = existingTable
             ? schema.tables.map(item => item.id === table.id ? table : item)
@@ -141,37 +165,37 @@ export class DatabaseSchemaService {
          );
          const positions = this.getSyncedTablePositions(schema.scheme.id, tables);
 
-         this.tablePositionsSignal.set(positions);
-
          return {
-            ...schema,
-            tables,
-            relationships
+            schema: {
+               ...schema,
+               tables,
+               relationships
+            },
+            tablePositions: positions
          };
       });
    }
 
    public removeTable(tableId: number): void {
-      this.schemaSignal.update(schema => {
-         if (!schema) {
-            return schema;
+      this.stateSignal.update(state => {
+         if (!state.schema) {
+            return state;
          }
 
-         return {
-            ...schema,
-            tables: schema.tables.filter(table => table.id !== tableId),
-            relationships: schema.relationships.filter(relationship =>
+         const schema = {
+            ...state.schema,
+            tables: state.schema.tables.filter(table => table.id !== tableId),
+            relationships: state.schema.relationships.filter(relationship =>
                relationship.mainTable.id !== tableId && relationship.subTable.id !== tableId
             )
          };
-      });
-
-      const schema = this.schemaSignal();
-
-      if (schema) {
          const positions = this.getSyncedTablePositions(schema.scheme.id, schema.tables);
-         this.tablePositionsSignal.set(positions);
-      }
+
+         return {
+            schema,
+            tablePositions: positions
+         };
+      });
    }
 
    public updateRelationship(relationship: RelationshipDetails | DatabaseSchemaRelationship): void {
@@ -179,47 +203,56 @@ export class DatabaseSchemaService {
          ? mapRelationshipDetailsToSchemaRelationship(relationship)
          : relationship;
 
-      this.schemaSignal.update(schema => {
-         if (!schema) {
-            return schema;
+      this.stateSignal.update(state => {
+         if (!state.schema) {
+            return state;
          }
 
-         const existingRelationship = schema.relationships.some(item => item.id === schemaRelationship.id);
+         const existingRelationship = state.schema.relationships.some(item => item.id === schemaRelationship.id);
          const relationships = existingRelationship
-            ? schema.relationships.map(item => item.id === schemaRelationship.id ? schemaRelationship : item)
-            : [...schema.relationships, schemaRelationship];
+            ? state.schema.relationships.map(item => item.id === schemaRelationship.id ? schemaRelationship : item)
+            : [...state.schema.relationships, schemaRelationship];
 
          return {
-            ...schema,
-            relationships
+            ...state,
+            schema: {
+               ...state.schema,
+               relationships
+            }
          };
       });
    }
 
    public updateRelationshipName(relationship: Relationship): void {
-      this.schemaSignal.update(schema => {
-         if (!schema) {
-            return schema;
+      this.stateSignal.update(state => {
+         if (!state.schema) {
+            return state;
          }
 
          return {
-            ...schema,
-            relationships: schema.relationships.map(item =>
-               item.id === relationship.id ? { ...item, name: relationship.name } : item
-            )
+            ...state,
+            schema: {
+               ...state.schema,
+               relationships: state.schema.relationships.map(item =>
+                  item.id === relationship.id ? { ...item, name: relationship.name } : item
+               )
+            }
          };
       });
    }
 
    public removeRelationship(relationshipId: number): void {
-      this.schemaSignal.update(schema => {
-         if (!schema) {
-            return schema;
+      this.stateSignal.update(state => {
+         if (!state.schema) {
+            return state;
          }
 
          return {
-            ...schema,
-            relationships: schema.relationships.filter(relationship => relationship.id !== relationshipId)
+            ...state,
+            schema: {
+               ...state.schema,
+               relationships: state.schema.relationships.filter(relationship => relationship.id !== relationshipId)
+            }
          };
       });
    }
@@ -254,6 +287,13 @@ export class DatabaseSchemaService {
       }
 
       return response.body;
+   }
+
+   private updateTablePositions(tablePositions: Record<number, NodePosition>): void {
+      this.stateSignal.update(state => ({
+         ...state,
+         tablePositions
+      }));
    }
 
    private getSyncedTablePositions(schemeId: number, tables: TableDetails[]): Record<number, NodePosition> {
