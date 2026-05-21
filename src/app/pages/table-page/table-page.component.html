@@ -73,7 +73,6 @@
                   <form
                      class="attribute-row"
                      [formGroup]="attributeForm"
-                     (submit)="saveAttribute(index)"
                   >
                      <tui-textfield 
                         tuiTextfieldSize="m"
@@ -131,25 +130,6 @@
                         type="button"
                         size="s"
                         class="attribute-toggle"
-                        [class.attribute-toggle_active]="attributeForm.controls.unique.value"
-                        tuiHint
-                        tuiHintDirection="top-right"
-                        (click)="toggleFlag(attributeForm, 'unique')"
-                     >
-                        !
-                        <tui-hint
-                           *tuiHint
-                           class="hint"
-                        >
-                           Уникальный
-                        </tui-hint>
-                     </button>
-
-                     <button
-                        tuiButton
-                        type="button"
-                        size="s"
-                        class="attribute-toggle"
                         [class.attribute-toggle_active]="attributeForm.controls.isPk.value"
                         tuiHint
                         tuiHintDirection="top-right"
@@ -164,36 +144,57 @@
                         </tui-hint>
                      </button>
 
-                     @if (hasPendingChanges(attributeForm)) {
-                        <button
-                           tuiButton
-                           type="submit"
-                           size="s"
-                           class="icon-button success-button"
-                        >
-                           <tui-icon icon="@tui.check"></tui-icon>
-                        </button>
+                     <button
+                        tuiButton
+                        type="button"
+                        size="s"
+                        class="attribute-toggle"
+                        [tuiDropdown]="attributeSettings"
+                        [tuiDropdownOpen]="openedSettingsIndex() === index"
+                        (tuiDropdownOpenChange)="setSettingsOpen(index, $event)"
+                     >
+                        <tui-icon icon="@tui.ellipsis"></tui-icon>
+                     </button>
 
-                        <button
-                           tuiButton
-                           type="button"
-                           size="s"
-                           class="icon-button danger-button"
-                           (click)="cancelAttributeEdit(index)"
-                        >
-                           <tui-icon icon="@tui.x"></tui-icon>
-                        </button>
-                     } @else {
-                        <button
-                           tuiButton
-                           type="button"
-                           size="s"
-                           class="icon-button danger-button"
-                           (click)="confirmDeleteAttribute(index)"
-                        >
-                           <tui-icon icon="@tui.trash"></tui-icon>
-                        </button>
-                     }
+                     <ng-template #attributeSettings>
+                        <div class="attribute-settings-menu">
+                           @if (isStringAttribute(attributeForm)) {
+                              <label class="attribute-settings-row">
+                                 <span>Размер</span>
+                                 <tui-textfield
+                                    tuiTextfieldSize="s"
+                                    class="attribute-size-field"
+                                 >
+                                    <input
+                                       tuiInputNumber
+                                       formControlName="size"
+                                       [tuiNumberFormat]="{precision: 0}"
+                                    />
+                                 </tui-textfield>
+                              </label>
+                           }
+
+                           <label class="attribute-settings-row">
+                              <span>Уникальность</span>
+                              <input
+                                 tuiCheckbox
+                                 type="checkbox"
+                                 formControlName="unique"
+                                 name="unique"
+                              >
+                           </label>
+
+                           <button
+                              tuiButton
+                              type="button"
+                              size="s"
+                              class="attribute-settings-delete danger-button"
+                              (click)="confirmDeleteAttribute(index); setSettingsOpen(index, false)"
+                           >
+                              Удалить
+                           </button>
+                        </div>
+                     </ng-template>
                   </form>
                }
             </div>
@@ -210,7 +211,8 @@
             type="button"
             size="m"
             class="blue-button round-button"
-            (click)="saveAllAttributesAndGoBack()"
+            [disabled]="!hasAttributeChanges()"
+            (click)="saveAttributes()"
          >
             Сохранить
          </button>

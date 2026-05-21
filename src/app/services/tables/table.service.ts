@@ -4,7 +4,7 @@ import { catchError, map, Observable, of } from "rxjs";
 import { environment } from "../../../environments/environment";
 import { DatabaseSchemaService } from "../database-schema/database-schema.service";
 import { ApiResponse } from "../../shared/model/http/api-response.model";
-import { SaveTableAttributeRequest } from "../../shared/model/tables/save-table-attribute-request.model";
+import { SaveTableAttributeBatchRequest, SaveTableAttributeRequest } from "../../shared/model/tables/save-table-attribute-request.model";
 import { TableAttribute } from "../../shared/model/tables/table-attribute.model";
 import { TableDetails } from "../../shared/model/tables/table-details.model";
 import { Table } from "../../shared/model/tables/table.model";
@@ -197,6 +197,39 @@ export class TableService {
                } as ApiResponse<TableAttribute>;
             }),
             catchError(error => of(buildErrorResponse<TableAttribute>(error)))
+         );
+   }
+
+   public updateAttributes(attributes: SaveTableAttributeBatchRequest[]): Observable<ApiResponse<TableAttribute[]>> {
+      return this.http.patch<TableAttribute[]>(`${this.apiUrl}/tables/attributes`, attributes, { observe: 'response' })
+         .pipe(
+            map(response => {
+               const updatedAttributes = response.body ?? [];
+               const updatedById = new Map(updatedAttributes.map(attribute => [attribute.id, attribute]));
+               let updatedTable: TableDetails | null = null;
+
+               this.currentTableSignal.update(table =>
+                  table
+                     ? updatedTable = {
+                        ...table,
+                        attributes: table.attributes.map(existingAttribute =>
+                           updatedById.get(existingAttribute.id) ?? existingAttribute
+                        )
+                     }
+                     : table
+               );
+
+               if (updatedTable) {
+                  this.databaseSchemaService.updateTable(updatedTable);
+               }
+
+               return {
+                  status: 'ok',
+                  statusCode: response.status,
+                  data: updatedAttributes
+               } as ApiResponse<TableAttribute[]>;
+            }),
+            catchError(error => of(buildErrorResponse<TableAttribute[]>(error)))
          );
    }
 

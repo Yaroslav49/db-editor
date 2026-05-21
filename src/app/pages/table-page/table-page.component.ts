@@ -4,14 +4,17 @@ import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular
 import { ActivatedRoute, Router } from '@angular/router';
 import { TuiAutoFocus, TuiStringHandler } from '@taiga-ui/cdk';
 import { TuiButton, TuiHint, TuiIcon } from '@taiga-ui/core';
+import { TuiDataList } from '@taiga-ui/core/components/data-list';
 import { TuiTextfield } from '@taiga-ui/core/components/textfield';
-import { TuiChevron, TuiDataListWrapper, TuiSelect } from '@taiga-ui/kit';
-import { forkJoin, map, Observable, of } from 'rxjs';
+import { TuiDropdown } from '@taiga-ui/core/directives/dropdown';
+import { TuiNumberFormat } from '@taiga-ui/core/directives/number-format';
+import { TuiCheckbox, TuiChevron, TuiDataListWrapper, TuiInputNumber, TuiSelect } from '@taiga-ui/kit';
+import { forkJoin, of } from 'rxjs';
 import { AlertService } from '../../services/alert-service/alert.service';
 import { DataTypeService } from '../../services/data-types/data-type.service';
 import { TableService } from '../../services/tables/table.service';
 import { DataType } from '../../shared/model/data-types/data-type.model';
-import { SaveTableAttributeRequest } from '../../shared/model/tables/save-table-attribute-request.model';
+import { SaveTableAttributeBatchRequest, SaveTableAttributeRequest } from '../../shared/model/tables/save-table-attribute-request.model';
 import { TableAttribute } from '../../shared/model/tables/table-attribute.model';
 
 interface AttributeSnapshot {
@@ -21,6 +24,7 @@ interface AttributeSnapshot {
    isPk: boolean;
    nullable: boolean;
    unique: boolean;
+   size: number;
    isNew: boolean;
 }
 
@@ -31,8 +35,12 @@ type AttributeFormGroup = FormGroup<{
    isPk: FormControl<boolean>;
    nullable: FormControl<boolean>;
    unique: FormControl<boolean>;
+   size: FormControl<number>;
    isNew: FormControl<boolean>;
 }>;
+
+const STRING_CATEGORY_ID = 2;
+const DEFAULT_STRING_SIZE = 255;
 
 @Component({
    selector: 'app-table-page',
@@ -46,6 +54,11 @@ type AttributeFormGroup = FormGroup<{
       TuiSelect,
       TuiChevron,
       TuiDataListWrapper,
+      TuiDropdown,
+      TuiDataList,
+      TuiInputNumber,
+      TuiNumberFormat,
+      TuiCheckbox,
    ],
    templateUrl: './table-page.component.html',
    styleUrl: './table-page.component.css',
@@ -68,6 +81,8 @@ export class TablePageComponent implements OnInit {
    protected readonly schemeId = signal<number | null>(null);
    protected readonly tableId = signal<number | null>(null);
    protected readonly attributes = new FormArray<AttributeFormGroup>([]);
+   protected readonly hasAttributeChanges = signal(false);
+   protected readonly openedSettingsIndex = signal<number | null>(null);
 
    protected readonly stringify: TuiStringHandler<DataType> = type => type.name;
 
@@ -96,6 +111,18 @@ export class TablePageComponent implements OnInit {
    }
 
    protected goBack() {
+      if (this.hasAttributeChanges()) {
+         this.alertService.confirmOperation(
+            'Несохранённые изменения атрибутов будут потеряны',
+            this.navigateBack.bind(this)
+         );
+         return;
+      }
+
+      this.navigateBack();
+   }
+
+   protected navigateBack() {
       const schemeId = this.schemeId();
 
       if (schemeId == null) {
@@ -163,11 +190,13 @@ export class TablePageComponent implements OnInit {
          isPk: false,
          nullable: true,
          unique: false,
+         size: this.getDefaultSize(type),
          isNew: true
       });
 
       this.attributes.push(form);
       form.markAsDirty();
+      this.updateAttributeChangesState();
    }
 
    protected hasPendingChanges(form: AttributeFormGroup): boolean {
@@ -178,47 +207,31 @@ export class TablePageComponent implements OnInit {
       const control = form.controls[controlName];
       control.setValue(!control.value);
       control.markAsDirty();
+      this.updateAttributeChangesState();
    }
 
-   protected saveAttribute(index: number) {
-      const tableId = this.tableId();
-      const form = this.attributes.at(index);
+   protected isStringAttribute(form: AttributeFormGroup): boolean {
+      return form.controls.type.value.categoryId === STRING_CATEGORY_ID;
+   }
 
-      if (!form || tableId == null) {
-         this.alertService.showError('Не удалось сохранить атрибут');
-         return;
-      }
+   protected setSettingsOpen(index: number, open: boolean) {
+      this.openedSettingsIndex.set(open ? index : null);
+   }
 
-      const payload = this.toSaveRequest(form);
-
-      if (!payload) {
-         return;
-      }
-
-      if (form.controls.isNew.value || form.controls.id.value == null) {
-         this.tableService.createAttribute(tableId, payload).subscribe(result => {
-            if (result.status === 'ok' && result.data) {
-               this.applySavedAttribute(form, result.data, false);
-               return;
-            }
-
-            this.alertService.showError('Не удалось создать атрибут');
-         });
-         return;
-      }
-
-      const attributeId = form.controls.id.value;
-      this.tableService.updateAttribute(attributeId, payload).subscribe(result => {
-         if (result.status === 'ok' && result.data) {
-            this.applySavedAttribute(form, result.data, false);
-            return;
-         }
-
-         this.alertService.showError('Не удалось обновить атрибут');
-      });
+   protected saveAttributes() {
+      this.saveAttributesAndThen();
    }
 
    protected saveAllAttributesAndGoBack() {
+      if (!this.hasAttributeChanges()) {
+         this.navigateBack();
+         return;
+      }
+
+      this.saveAttributesAndThen(this.navigateBack.bind(this));
+   }
+
+   protected saveAttributesAndThen(next?: () => void) {
       const tableId = this.tableId();
 
       if (tableId == null) {
@@ -226,35 +239,32 @@ export class TablePageComponent implements OnInit {
          return;
       }
 
-      const pendingForms = this.attributes.controls
-         .filter(form => this.hasPendingChanges(form));
+      const requests = this.attributes.controls.map(form => this.toSaveRequest(form));
 
-      if (pendingForms.length === 0) {
-         this.goBack();
+      if (requests.some(request => request == null)) {
          return;
       }
 
-      forkJoin(pendingForms.map(form => this.persistAttribute(tableId, form)))
-         .subscribe(results => {
-            if (results.every(Boolean)) {
-               this.goBack();
+      const newForms = this.attributes.controls.filter(form => form.controls.isNew.value || form.controls.id.value == null);
+      const createRequests = newForms.map(form => this.tableService.createAttribute(tableId, this.toSaveRequest(form)!));
+      const create$ = createRequests.length > 0 ? forkJoin(createRequests) : of([]);
+
+      create$.subscribe(results => {
+         const createdSuccessfully = results.every(result => result.status === 'ok' && result.data);
+
+         if (!createdSuccessfully) {
+            this.alertService.showError('Не удалось создать атрибуты');
+            return;
+         }
+
+         results.forEach((result, index) => {
+            if (result.data) {
+               this.applySavedAttribute(newForms[index], result.data, false);
             }
          });
-   }
 
-   protected cancelAttributeEdit(index: number) {
-      const form = this.attributes.at(index);
-
-      if (!form) {
-         return;
-      }
-
-      if (form.controls.isNew.value && form.controls.id.value == null) {
-         this.attributes.removeAt(index);
-         return;
-      }
-
-      this.restoreAttributeForm(form);
+         this.updateExistingAttributes(next);
+      });
    }
 
    protected confirmDeleteAttribute(index: number) {
@@ -267,6 +277,7 @@ export class TablePageComponent implements OnInit {
       const attributeId = form.controls.id.value;
       if (attributeId == null) {
          this.attributes.removeAt(index);
+         this.updateAttributeChangesState();
          return;
       }
 
@@ -308,7 +319,7 @@ export class TablePageComponent implements OnInit {
 
       this.tableService.deleteTable(tableId).subscribe(result => {
          if (result.status === 'ok') {
-            this.goBack();
+            this.navigateBack();
             return;
          }
 
@@ -320,6 +331,7 @@ export class TablePageComponent implements OnInit {
       this.tableService.deleteAttribute(attributeId).subscribe(result => {
          if (result.status === 'ok') {
             this.attributes.removeAt(index);
+            this.updateAttributeChangesState();
             return;
          }
 
@@ -338,12 +350,15 @@ export class TablePageComponent implements OnInit {
             isPk: attribute.isPk,
             nullable: attribute.nullable,
             unique: attribute.unique,
+            size: attribute.size ?? this.getDefaultSize(this.resolveDataType(attribute.typeId)),
             isNew: false
          });
 
          this.attributes.push(form);
          form.markAsPristine();
       }
+
+      this.updateAttributeChangesState();
    }
 
    private reconcileAttributeTypes() {
@@ -362,6 +377,7 @@ export class TablePageComponent implements OnInit {
          }
 
          form.controls.type.setValue(actualType, { emitEvent: false });
+         this.ensureAttributeSize(form);
 
          const snapshot = this.attributeSnapshots.get(form);
          if (snapshot) {
@@ -378,8 +394,17 @@ export class TablePageComponent implements OnInit {
          isPk: new FormControl(snapshot.isPk, { nonNullable: true }),
          nullable: new FormControl(snapshot.nullable, { nonNullable: true }),
          unique: new FormControl(snapshot.unique, { nonNullable: true }),
+         size: new FormControl(snapshot.size, { nonNullable: true }),
          isNew: new FormControl(snapshot.isNew, { nonNullable: true })
       });
+
+      form.controls.type.valueChanges
+         .pipe(takeUntilDestroyed(this.destroyRef))
+         .subscribe(() => this.ensureAttributeSize(form));
+
+      form.valueChanges
+         .pipe(takeUntilDestroyed(this.destroyRef))
+         .subscribe(() => this.updateAttributeChangesState());
 
       this.attributeSnapshots.set(form, { ...snapshot });
 
@@ -396,6 +421,7 @@ export class TablePageComponent implements OnInit {
       form.reset(snapshot, { emitEvent: false });
       form.markAsPristine();
       form.markAsUntouched();
+      this.updateAttributeChangesState();
    }
 
    private applySavedAttribute(form: AttributeFormGroup, attribute: TableAttribute, isNew: boolean) {
@@ -406,6 +432,7 @@ export class TablePageComponent implements OnInit {
          isPk: attribute.isPk,
          nullable: attribute.nullable,
          unique: attribute.unique,
+         size: attribute.size ?? this.getDefaultSize(this.resolveDataType(attribute.typeId)),
          isNew
       };
 
@@ -413,6 +440,7 @@ export class TablePageComponent implements OnInit {
       form.markAsPristine();
       form.markAsUntouched();
       this.attributeSnapshots.set(form, snapshot);
+      this.updateAttributeChangesState();
    }
 
    private toSaveRequest(form: AttributeFormGroup): SaveTableAttributeRequest | null {
@@ -431,51 +459,94 @@ export class TablePageComponent implements OnInit {
          return null;
       }
 
+      this.ensureAttributeSize(form);
+
       return {
          name,
          typeId: type.id,
          isPk: form.controls.isPk.value,
          nullable: form.controls.nullable.value,
-         unique: form.controls.unique.value
+         unique: form.controls.unique.value,
+         size: this.isStringAttribute(form) ? form.controls.size.value : 0
       };
    }
 
-   private persistAttribute(tableId: number, form: AttributeFormGroup): Observable<boolean> {
+   private toBatchSaveRequest(form: AttributeFormGroup): SaveTableAttributeBatchRequest | null {
+      const id = form.controls.id.value;
       const payload = this.toSaveRequest(form);
 
-      if (!payload) {
-         return of(false);
+      if (id == null || !payload) {
+         return null;
       }
 
-      if (form.controls.isNew.value || form.controls.id.value == null) {
-         return this.tableService.createAttribute(tableId, payload).pipe(
-            map(result => {
-               if (result.status === 'ok' && result.data) {
-                  this.applySavedAttribute(form, result.data, false);
-                  return true;
+      return {
+         id,
+         ...payload
+      };
+   }
+
+   private updateExistingAttributes(next?: () => void) {
+      const payload = this.attributes.controls.map(form => this.toBatchSaveRequest(form));
+
+      if (payload.some(request => request == null)) {
+         return;
+      }
+
+      const batchPayload = payload.filter((request): request is SaveTableAttributeBatchRequest => request != null);
+
+      this.tableService.updateAttributes(batchPayload).subscribe(result => {
+         if (result.status === 'ok' && result.data) {
+            const savedAttributes = result.data.length > 0
+               ? result.data
+               : batchPayload.map(attribute => ({
+                  id: attribute.id,
+                  name: attribute.name,
+                  typeId: attribute.typeId,
+                  isPk: attribute.isPk,
+                  nullable: attribute.nullable,
+                  unique: attribute.unique,
+                  size: attribute.size
+               }));
+
+            for (const attribute of savedAttributes) {
+               const form = this.attributes.controls.find(attributeForm => attributeForm.controls.id.value === attribute.id);
+
+               if (form) {
+                  this.applySavedAttribute(form, attribute, false);
                }
-
-               this.alertService.showError('Не удалось создать атрибут');
-               return false;
-            })
-         );
-      }
-
-      return this.tableService.updateAttribute(form.controls.id.value, payload).pipe(
-         map(result => {
-            if (result.status === 'ok' && result.data) {
-               this.applySavedAttribute(form, result.data, false);
-               return true;
             }
 
-            this.alertService.showError('Не удалось обновить атрибут');
-            return false;
-         })
-      );
+            this.updateAttributeChangesState();
+            next?.();
+            return;
+         }
+
+         this.alertService.showError('Не удалось сохранить атрибуты');
+      });
+   }
+
+   private updateAttributeChangesState() {
+      this.hasAttributeChanges.set(this.attributes.controls.some(form => this.hasPendingChanges(form)));
+   }
+
+   private ensureAttributeSize(form: AttributeFormGroup) {
+      if (!this.isStringAttribute(form)) {
+         return;
+      }
+
+      const size = form.controls.size.value;
+
+      if (!Number.isFinite(size) || size <= 0) {
+         form.controls.size.setValue(DEFAULT_STRING_SIZE);
+      }
    }
 
    private getDefaultType(): DataType | null {
       return this.dataTypes()[0] ?? null;
+   }
+
+   private getDefaultSize(type: DataType): number {
+      return type.categoryId === STRING_CATEGORY_ID ? DEFAULT_STRING_SIZE : 0;
    }
 
    private resolveDataType(typeId: number): DataType {

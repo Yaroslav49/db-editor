@@ -330,8 +330,8 @@ export class RelationPageComponent implements OnInit {
       this.selectedOnUpdateOption = this.findOption(ACTION_OPTIONS, relationship.onUpdateOption?.id) ?? ACTION_OPTIONS[0];
       this.selectedMainTable = this.findTable(relationship.mainTable.id) ?? relationship.mainTable;
       this.selectedSubTable = this.findTable(relationship.subTable.id) ?? relationship.subTable;
-      this.selectedMainAttributes = relationship.attributes.main.map(attribute => ({ ...attribute, typeId: 0, isPk: false, nullable: false, unique: false }));
-      this.selectedSubAttributes = relationship.attributes.slaves.map(attribute => ({ ...attribute, typeId: 0, isPk: false, nullable: false, unique: false }));
+      this.selectedMainAttributes = relationship.attributes.main.map(attribute => ({ ...attribute, typeId: 0, isPk: false, nullable: false, unique: false, size: 0 }));
+      this.selectedSubAttributes = relationship.attributes.slaves.map(attribute => ({ ...attribute, typeId: 0, isPk: false, nullable: false, unique: false, size: 0 }));
       this.resetMainAttributeControl();
       this.resetSubAttributeControl();
 

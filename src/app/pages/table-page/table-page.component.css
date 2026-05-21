@@ -150,6 +150,41 @@
    justify-content: center;
 }
 
+[tuiAppearance].attribute-settings-button {
+   flex: 0 0 2.5rem;
+}
+
+.attribute-settings-menu {
+   min-width: 14rem;
+   padding: 0.5rem;
+   display: flex;
+   flex-direction: column;
+   gap: 0.5rem;
+   background-color: white;
+}
+
+.attribute-settings-row {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 1rem;
+   min-height: 2.25rem;
+   color: black;
+   font-family: var(--main-font);
+   font-size: var(--normal-font-size);
+}
+
+.attribute-size-field {
+   width: 6rem;
+   background-color: #f3f4f5;
+}
+
+[tuiAppearance].attribute-settings-delete {
+   width: 100%;
+   margin-top: 0.25rem;
+   justify-content: center;
+}
+
 [tuiAppearance].success-button {
    background-color: #4caf50;
    color: white;

@@ -5,4 +5,5 @@ export interface TableAttribute {
    isPk: boolean;
    nullable: boolean;
    unique: boolean;
+   size: number;
 }
