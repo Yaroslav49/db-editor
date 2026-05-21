@@ -100,7 +100,9 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
             name: table.name,
             attributes: table.attributes.map(attribute => ({
                name: attribute.name,
-               type: this.getTypeName(attribute.typeId)
+               type: this.getTypeName(attribute.typeId),
+               isPk: attribute.isPk,
+               size: attribute.size
             }))
          }
       }));
@@ -353,9 +355,9 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
 
    private getContentTableWidth(table: TableDetails): number {
       const longestAttribute = Math.max(0, ...table.attributes.map(attribute => attribute.name.length));
-      const longestType = Math.max(0, ...table.attributes.map(attribute => this.getTypeName(attribute.typeId).length));
+      const longestType = Math.max(0, ...table.attributes.map(attribute => this.getTypeLabelLength(attribute)));
       const titleWidth = table.name.length * 9 + 32;
-      const rowWidth = longestAttribute * 8 + longestType * 8 + 58;
+      const rowWidth = longestAttribute * 8 + longestType * 8 + 82;
 
       return Math.ceil(Math.max(titleWidth, rowWidth));
    }
@@ -367,6 +369,14 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
 
    private getTypeName(typeId: number): string {
       return this.dataTypeService.dataTypes().find(type => type.id === typeId)?.name ?? `Type #${typeId}`;
+   }
+
+   private getTypeLabelLength(attribute: TableDetails['attributes'][number]): number {
+      const typeName = this.getTypeName(attribute.typeId);
+
+      return attribute.size > 0
+         ? `${typeName}(${attribute.size})`.length
+         : typeName.length;
    }
 
    private getCardinalityLabels(relationship: DatabaseSchemaRelationship): DatabaseSchemaLinkData {

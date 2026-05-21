@@ -8,9 +8,17 @@
 
       <tbody>
          @for (attribute of table.attributes; track attribute.name) {
-            <tr>
-               <td>{{ attribute.name }}</td>
-               <td class="muted">{{ attribute.type }}</td>
+            <tr class="attribute-row">
+               <td class="attribute-name">{{ attribute.name }}</td>
+               <td class="muted attribute-type">
+                  @if (attribute.isPk) {
+                     <tui-icon
+                        class="attribute-type-icon"
+                        icon="@tui.key-round"
+                     />
+                  }
+                  <span class="attribute-type-label">{{ getTypeLabel(attribute) }}</span>
+               </td>
             </tr>
          }
          @empty {
