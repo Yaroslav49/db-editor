@@ -156,7 +156,7 @@
 
 .attribute-settings-menu {
    min-width: 14rem;
-   padding: 0.5rem;
+   padding: 1rem;
    display: flex;
    flex-direction: column;
    gap: 0.5rem;

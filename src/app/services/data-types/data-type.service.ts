@@ -9,7 +9,7 @@ import { buildErrorResponse } from "../../shared/utils/http-error.utils";
 interface DataTypeDto {
    id: number;
    name: string;
-   category_id: number;
+   categoryId: number;
    size: number;
 }
 
@@ -74,7 +74,7 @@ export class DataTypeService {
       return {
          id: dataType.id,
          name: dataType.name,
-         categoryId: dataType.category_id,
+         categoryId: dataType.categoryId,
          size: dataType.size
       };
    }

@@ -158,6 +158,16 @@
 
                      <ng-template #attributeSettings>
                         <div class="attribute-settings-menu">
+                           <label class="attribute-settings-row">
+                              <span>Уникальность</span>
+                              <input
+                                 tuiCheckbox
+                                 type="checkbox"
+                                 formControlName="unique"
+                                 name="unique"
+                              >
+                           </label>
+
                            @if (isStringAttribute(attributeForm)) {
                               <label class="attribute-settings-row">
                                  <span>Размер</span>
@@ -173,16 +183,6 @@
                                  </tui-textfield>
                               </label>
                            }
-
-                           <label class="attribute-settings-row">
-                              <span>Уникальность</span>
-                              <input
-                                 tuiCheckbox
-                                 type="checkbox"
-                                 formControlName="unique"
-                                 name="unique"
-                              >
-                           </label>
 
                            <button
                               tuiButton

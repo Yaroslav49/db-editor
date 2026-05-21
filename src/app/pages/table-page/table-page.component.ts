@@ -113,7 +113,7 @@ export class TablePageComponent implements OnInit {
    protected goBack() {
       if (this.hasAttributeChanges()) {
          this.alertService.confirmOperation(
-            'Несохранённые изменения атрибутов будут потеряны',
+            'Несохранённые изменения атрибутов будут потеряны. Всё равно хотите уйти?',
             this.navigateBack.bind(this)
          );
          return;
