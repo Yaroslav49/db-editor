@@ -1,9 +1,45 @@
 <section class="sql-dialog">
    <div class="sql-dialog__header">
-      <h2 class="sql-dialog__title">SQL для PostgreSQL</h2>
+      <h2 class="sql-dialog__title">Генерация SQL</h2>
+
+      <tui-textfield
+         tuiChevron
+         tuiTextfieldSize="m"
+         class="sql-dialog__dialect"
+         [stringify]="stringifyDialect"
+         [tuiTextfieldCleaner]="false"
+      >
+         <label tuiLabel>
+            Диалект
+         </label>
+         <input
+            tuiSelect
+            [ngModel]="selectedDialect"
+            (ngModelChange)="onDialectChange($event)"
+            placeholder="Диалект"
+         />
+         <tui-data-list-wrapper
+            *tuiTextfieldDropdown
+            new
+            [items]="dialectOptions"
+         />
+      </tui-textfield>
    </div>
 
-   <pre class="sql-dialog__code"><code>{{ context.data }}</code></pre>
+   <tui-loader
+      size="l"
+      [overlay]="true"
+      [showLoader]="loading()"
+      textContent="Генерируем SQL"
+   >
+      @if (error()) {
+         <div class="sql-dialog__error">
+            {{ error() }}
+         </div>
+      } @else {
+         <pre class="sql-dialog__code"><code>{{ sql() }}</code></pre>
+      }
+   </tui-loader>
 
    <div class="sql-dialog__actions">
       <button
@@ -11,6 +47,7 @@
          type="button"
          size="m"
          class="light-button"
+         [disabled]="loading() || !!error() || !sql()"
          (click)="copyScript()"
       >
          <tui-icon icon="@tui.copy"></tui-icon>

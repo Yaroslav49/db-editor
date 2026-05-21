@@ -16,6 +16,10 @@
    gap: 1rem;
 }
 
+.sql-dialog__dialect {
+   width: min(100%, 14rem);
+}
+
 .sql-dialog__title {
    margin: 0;
    color: black;
@@ -25,6 +29,7 @@
 }
 
 .sql-dialog__code {
+   min-height: 8rem;
    margin: 0;
    padding: 1rem;
    border-radius: 1rem;
@@ -36,6 +41,20 @@
    white-space: pre-wrap;
    overflow: auto;
    max-height: 24rem;
+}
+
+.sql-dialog__error {
+   min-height: 8rem;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   padding: 1rem;
+   border-radius: 1rem;
+   background-color: #fff1f0;
+   color: #b42318;
+   text-align: center;
+   line-height: 1.4;
+   box-sizing: border-box;
 }
 
 .sql-dialog__actions {
@@ -57,6 +76,15 @@
 @media (max-width: 700px) {
    .sql-dialog {
       padding: 1rem;
+   }
+
+   .sql-dialog__header {
+      align-items: stretch;
+      flex-direction: column;
+   }
+
+   .sql-dialog__dialect {
+      width: 100%;
    }
 
    .sql-dialog__actions {

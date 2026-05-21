@@ -91,7 +91,7 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
       return tables.map(table => ({
          id: String(table.id),
          label: table.name,
-         position: tablePositions[table.id],
+         position: this.copyPosition(tablePositions[table.id]),
          dimension: {
             width,
             height: this.getAdaptiveTableHeight(table)
@@ -321,12 +321,20 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
          return;
       }
 
-      this.databaseSchemaService.updateTablePosition(tableId, node.position);
+      this.databaseSchemaService.updateTablePosition(tableId, this.copyPosition(node.position));
    }
 
    private isValidPosition(position: NodePosition | undefined): position is NodePosition {
       return typeof position?.x === 'number' && Number.isFinite(position.x) &&
          typeof position.y === 'number' && Number.isFinite(position.y);
+   }
+
+   private copyPosition(position: NodePosition): NodePosition;
+   private copyPosition(position: NodePosition | undefined): NodePosition | undefined;
+   private copyPosition(position: NodePosition | undefined): NodePosition | undefined {
+      return position
+         ? { x: position.x, y: position.y }
+         : undefined;
    }
 
    private getAdaptiveTableWidth(tables: TableDetails[], containerWidth: number): number {

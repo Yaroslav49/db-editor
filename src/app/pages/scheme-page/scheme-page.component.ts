@@ -103,20 +103,14 @@ export class SchemePageComponent implements OnInit {
    }
 
    protected generateSql() {
-      const sqlScript = `CREATE TABLE "Таблица 6" (
-   "id" BIGSERIAL PRIMARY KEY,
-   "Атрибут 1" VARCHAR(255) NOT NULL,
-   "Атрибут 2" INTEGER
-);
+      const schemeId = this.schemeId();
 
-CREATE TABLE "Таблица 7" (
-   "id" BIGSERIAL PRIMARY KEY,
-   "Атрибут 1" VARCHAR(255) NOT NULL,
-   "Атрибут 2" INTEGER,
-   "table_1_id" BIGINT REFERENCES "Таблица 5" ("id")
-);`;
+      if (schemeId == null) {
+         this.alertService.showError('Не удалось определить схему для генерации SQL');
+         return;
+      }
 
-      this.dialogSqlGenerationService.showSqlDialog(sqlScript);
+      this.dialogSqlGenerationService.showSqlDialog(schemeId);
    }
 
    protected openTable(table: NavigableListItem) {

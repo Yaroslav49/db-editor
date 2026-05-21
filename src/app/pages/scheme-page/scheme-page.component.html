@@ -57,7 +57,7 @@
       } @else {
          <app-navigable-list
             [items]="relationItems()"
-            emptyText="Отношения пока не добавлены"
+            emptyText="В этой схеме пока нет отношений"
             (itemSelected)="openRelation($event)"
          ></app-navigable-list>
       }

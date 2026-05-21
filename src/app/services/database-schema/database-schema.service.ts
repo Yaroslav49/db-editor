@@ -100,7 +100,7 @@ export class DatabaseSchemaService {
       const schema = this.schemaSignal();
       const nextPositions = {
          ...this.tablePositionsSignal(),
-         ...positions
+         ...this.copyTablePositions(positions)
       };
 
       this.updateTablePositions(nextPositions);
@@ -133,7 +133,7 @@ export class DatabaseSchemaService {
 
       const positions = {
          ...this.tablePositionsSignal(),
-         [tableId]: position
+         [tableId]: this.copyPosition(position)
       };
 
       this.updateTablePositions(positions);
@@ -304,7 +304,7 @@ export class DatabaseSchemaService {
       for (const table of tables) {
          const savedPosition = savedPositions[table.id];
          const position = this.isValidPosition(savedPosition)
-            ? savedPosition
+            ? this.copyPosition(savedPosition)
             : this.getNextGridPosition(usedPositions);
 
          syncedPositions[table.id] = position;
@@ -339,7 +339,7 @@ export class DatabaseSchemaService {
    private saveTablePositions(schemeId: number, positions: Record<number, NodePosition>): void {
       this.getStorage()?.setItem(
          this.getTablePositionsStorageKey(schemeId),
-         JSON.stringify(positions)
+         JSON.stringify(this.copyTablePositions(positions))
       );
    }
 
@@ -370,6 +370,16 @@ export class DatabaseSchemaService {
 
    private getPositionKey(position: NodePosition): string {
       return `${position.x}:${position.y}`;
+   }
+
+   private copyTablePositions(positions: Record<number, NodePosition>): Record<number, NodePosition> {
+      return Object.fromEntries(
+         Object.entries(positions).map(([tableId, position]) => [tableId, this.copyPosition(position)])
+      );
+   }
+
+   private copyPosition(position: NodePosition): NodePosition {
+      return { x: position.x, y: position.y };
    }
 
    private isValidPosition(position: NodePosition | undefined): position is NodePosition {
