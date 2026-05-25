@@ -20,6 +20,10 @@ interface DatabaseSchemaState {
    tablePositions: Record<number, NodePosition>;
 }
 
+/**
+ * Сервис хранит и синхронизирует клиентское состояние схемы базы данных:
+ * таблицы, связи, позиции таблиц на диаграмме и признак зафиксированной раскладки.
+ */
 @Injectable({ providedIn: 'root' })
 export class DatabaseSchemaService {
    private readonly http = inject(HttpClient);
@@ -39,18 +43,40 @@ export class DatabaseSchemaService {
    private readonly tablePositionsSignal = computed(() => this.stateSignal().tablePositions);
    private readonly layoutFixedSignal = signal(false);
 
+   /**
+    * Возвращает сигнал с текущей схемой базы данных.
+    *
+    * @returns {Signal<DatabaseSchemaDetails | null>} - сигнал текущей схемы или null, если схема не загружена.
+    */
    public get schema() {
       return this.schemaSignal;
    }
 
+   /**
+    * Возвращает сигнал с сохранёнными позициями таблиц на диаграмме.
+    *
+    * @returns {Signal<Record<number, NodePosition>>} - сигнал словаря позиций, где ключом является идентификатор таблицы.
+    */
    public get tablePositions() {
       return this.tablePositionsSignal;
    }
 
+   /**
+    * Возвращает сигнал с признаком зафиксированной раскладки схемы.
+    *
+    * @returns {Signal<boolean>} - true, если для схемы используются сохранённые или рассчитанные позиции.
+    */
    public get layoutFixed() {
       return this.layoutFixedSignal;
    }
 
+   /**
+    * Загружает схему базы данных по идентификатору схемы.
+    * Если нужная схема уже находится в состоянии сервиса, возвращает её без повторного HTTP-запроса.
+    *
+    * @param {number} schemeId - идентификатор схемы.
+    * @returns {Observable<ApiResponse<DatabaseSchemaDetails>>} - результат загрузки схемы.
+    */
    public loadSchema(schemeId: number): Observable<ApiResponse<DatabaseSchemaDetails>> {
       const currentSchema = this.schemaSignal();
 
@@ -78,6 +104,13 @@ export class DatabaseSchemaService {
          );
    }
 
+   /**
+    * Устанавливает текущую схему и синхронизирует позиции её таблиц.
+    * При сбросе схемы очищает состояние и снимает признак зафиксированной раскладки.
+    *
+    * @param {DatabaseSchemaDetails | null} schema - новая схема или null для очистки состояния.
+    * @returns {void}
+    */
    public setSchema(schema: DatabaseSchemaDetails | null): void {
       if (!schema) {
          this.stateSignal.set({
@@ -96,6 +129,13 @@ export class DatabaseSchemaService {
       this.layoutFixedSignal.set(true);
    }
 
+   /**
+    * Фиксирует переданные позиции таблиц, объединяя их с текущими позициями.
+    * Если схема загружена, сохраняет результат в localStorage.
+    *
+    * @param {Record<number, NodePosition>} positions - позиции таблиц, которые нужно зафиксировать.
+    * @returns {void}
+    */
    public fixTablePositions(positions: Record<number, NodePosition>): void {
       const schema = this.schemaSignal();
       const nextPositions = {
@@ -112,6 +152,11 @@ export class DatabaseSchemaService {
       this.layoutFixedSignal.set(true);
    }
 
+   /**
+    * Очищает сохранённые позиции таблиц для текущей схемы и снимает признак зафиксированной раскладки.
+    *
+    * @returns {void}
+    */
    public clearTablePositions(): void {
       const schema = this.schemaSignal();
 
@@ -124,6 +169,13 @@ export class DatabaseSchemaService {
       this.layoutFixedSignal.set(false);
    }
 
+   /**
+    * Обновляет позицию одной таблицы и сохраняет актуальный набор позиций.
+    *
+    * @param {number} tableId - идентификатор таблицы.
+    * @param {NodePosition} position - новая позиция таблицы на диаграмме.
+    * @returns {void}
+    */
    public updateTablePosition(tableId: number, position: NodePosition): void {
       const schema = this.schemaSignal();
 
@@ -141,6 +193,12 @@ export class DatabaseSchemaService {
       this.layoutFixedSignal.set(true);
    }
 
+   /**
+    * Добавляет таблицу в клиентскую схему без атрибутов.
+    *
+    * @param {Table} table - созданная таблица.
+    * @returns {void}
+    */
    public addTable(table: Table): void {
       this.updateTable({
          id: table.id,
@@ -149,6 +207,12 @@ export class DatabaseSchemaService {
       });
    }
 
+   /**
+    * Добавляет или обновляет таблицу в текущей схеме и синхронизирует связанные с ней данные отношений.
+    *
+    * @param {TableDetails} table - детальная модель таблицы.
+    * @returns {void}
+    */
    public updateTable(table: TableDetails): void {
       this.stateSignal.update(state => {
          if (!state.schema) {
@@ -176,6 +240,12 @@ export class DatabaseSchemaService {
       });
    }
 
+   /**
+    * Удаляет таблицу из текущей схемы вместе со связями, в которых она участвует.
+    *
+    * @param {number} tableId - идентификатор удаляемой таблицы.
+    * @returns {void}
+    */
    public removeTable(tableId: number): void {
       this.stateSignal.update(state => {
          if (!state.schema) {
@@ -198,6 +268,13 @@ export class DatabaseSchemaService {
       });
    }
 
+   /**
+    * Добавляет или обновляет связь в текущей схеме.
+    * При необходимости преобразует детальную модель связи в модель связи для диаграммы.
+    *
+    * @param {RelationshipDetails | DatabaseSchemaRelationship} relationship - связь для добавления или обновления.
+    * @returns {void}
+    */
    public updateRelationship(relationship: RelationshipDetails | DatabaseSchemaRelationship): void {
       const schemaRelationship = this.isRelationshipDetails(relationship)
          ? mapRelationshipDetailsToSchemaRelationship(relationship)
@@ -223,6 +300,12 @@ export class DatabaseSchemaService {
       });
    }
 
+   /**
+    * Обновляет название связи в текущей схеме.
+    *
+    * @param {Relationship} relationship - связь с обновлённым названием.
+    * @returns {void}
+    */
    public updateRelationshipName(relationship: Relationship): void {
       this.stateSignal.update(state => {
          if (!state.schema) {
@@ -241,6 +324,12 @@ export class DatabaseSchemaService {
       });
    }
 
+   /**
+    * Удаляет связь из текущей схемы.
+    *
+    * @param {number} relationshipId - идентификатор удаляемой связи.
+    * @returns {void}
+    */
    public removeRelationship(relationshipId: number): void {
       this.stateSignal.update(state => {
          if (!state.schema) {
@@ -257,6 +346,13 @@ export class DatabaseSchemaService {
       });
    }
 
+   /**
+    * Синхронизирует данные таблицы внутри связи после изменения таблицы.
+    *
+    * @param {DatabaseSchemaRelationship} relationship - связь, которую нужно проверить.
+    * @param {TableDetails} table - обновлённая таблица.
+    * @returns {DatabaseSchemaRelationship} - связь с актуальными данными таблицы.
+    */
    private syncRelationshipTableData(
       relationship: DatabaseSchemaRelationship,
       table: TableDetails
@@ -275,12 +371,24 @@ export class DatabaseSchemaService {
       };
    }
 
+   /**
+    * Проверяет, является ли связь детальной моделью с атрибутами.
+    *
+    * @param {RelationshipDetails | DatabaseSchemaRelationship} relationship - проверяемая связь.
+    * @returns {boolean} - true, если связь имеет формат RelationshipDetails.
+    */
    private isRelationshipDetails(
       relationship: RelationshipDetails | DatabaseSchemaRelationship
    ): relationship is RelationshipDetails {
       return 'attributes' in relationship;
    }
 
+   /**
+    * Возвращает тело HTTP-ответа или выбрасывает ошибку, если тело отсутствует.
+    *
+    * @param {HttpResponse<T>} response - HTTP-ответ.
+    * @returns {T} - тело HTTP-ответа.
+    */
    private getResponseBody<T>(response: HttpResponse<T>): T {
       if (response.body == null) {
          throw new Error('Server returned an empty response');
@@ -289,6 +397,12 @@ export class DatabaseSchemaService {
       return response.body;
    }
 
+   /**
+    * Обновляет позиции таблиц в состоянии сервиса.
+    *
+    * @param {Record<number, NodePosition>} tablePositions - новый словарь позиций таблиц.
+    * @returns {void}
+    */
    private updateTablePositions(tablePositions: Record<number, NodePosition>): void {
       this.stateSignal.update(state => ({
          ...state,
@@ -296,6 +410,14 @@ export class DatabaseSchemaService {
       }));
    }
 
+   /**
+    * Синхронизирует позиции таблиц со списком таблиц текущей схемы.
+    * Для таблиц без сохранённой позиции подбирает следующую свободную позицию в сетке.
+    *
+    * @param {number} schemeId - идентификатор схемы.
+    * @param {TableDetails[]} tables - актуальный список таблиц схемы.
+    * @returns {Record<number, NodePosition>} - словарь синхронизированных позиций таблиц.
+    */
    private getSyncedTablePositions(schemeId: number, tables: TableDetails[]): Record<number, NodePosition> {
       const savedPositions = this.loadTablePositions(schemeId);
       const syncedPositions: Record<number, NodePosition> = {};
@@ -316,6 +438,12 @@ export class DatabaseSchemaService {
       return syncedPositions;
    }
 
+   /**
+    * Загружает сохранённые позиции таблиц из localStorage.
+    *
+    * @param {number} schemeId - идентификатор схемы.
+    * @returns {Record<number, NodePosition>} - сохранённые позиции таблиц или пустой словарь.
+    */
    private loadTablePositions(schemeId: number): Record<number, NodePosition> {
       const storage = this.getStorage();
 
@@ -336,6 +464,13 @@ export class DatabaseSchemaService {
       }
    }
 
+   /**
+    * Сохраняет позиции таблиц в localStorage.
+    *
+    * @param {number} schemeId - идентификатор схемы.
+    * @param {Record<number, NodePosition>} positions - позиции таблиц для сохранения.
+    * @returns {void}
+    */
    private saveTablePositions(schemeId: number, positions: Record<number, NodePosition>): void {
       this.getStorage()?.setItem(
          this.getTablePositionsStorageKey(schemeId),
@@ -343,14 +478,32 @@ export class DatabaseSchemaService {
       );
    }
 
+   /**
+    * Удаляет сохранённые позиции таблиц из localStorage.
+    *
+    * @param {number} schemeId - идентификатор схемы.
+    * @returns {void}
+    */
    private removeTablePositions(schemeId: number): void {
       this.getStorage()?.removeItem(this.getTablePositionsStorageKey(schemeId));
    }
 
+   /**
+    * Формирует ключ localStorage для позиций таблиц конкретной схемы.
+    *
+    * @param {number} schemeId - идентификатор схемы.
+    * @returns {string} - ключ localStorage.
+    */
    private getTablePositionsStorageKey(schemeId: number): string {
       return `${this.tablePositionsStorageKeyPrefix}:${schemeId}`;
    }
 
+   /**
+    * Подбирает следующую свободную позицию в сетке для новой таблицы.
+    *
+    * @param {Set<string>} usedPositions - набор уже занятых позиций.
+    * @returns {NodePosition} - свободная позиция в сетке.
+    */
    private getNextGridPosition(usedPositions: Set<string>): NodePosition {
       let index = 0;
 
@@ -368,25 +521,54 @@ export class DatabaseSchemaService {
       }
    }
 
+   /**
+    * Формирует строковый ключ позиции для сравнения занятых координат.
+    *
+    * @param {NodePosition} position - позиция таблицы.
+    * @returns {string} - ключ позиции в формате x:y.
+    */
    private getPositionKey(position: NodePosition): string {
       return `${position.x}:${position.y}`;
    }
 
+   /**
+    * Создаёт копию словаря позиций таблиц.
+    *
+    * @param {Record<number, NodePosition>} positions - исходный словарь позиций.
+    * @returns {Record<number, NodePosition>} - новый словарь с копиями позиций.
+    */
    private copyTablePositions(positions: Record<number, NodePosition>): Record<number, NodePosition> {
       return Object.fromEntries(
          Object.entries(positions).map(([tableId, position]) => [tableId, this.copyPosition(position)])
       );
    }
 
+   /**
+    * Создаёт копию позиции таблицы.
+    *
+    * @param {NodePosition} position - исходная позиция.
+    * @returns {NodePosition} - новая позиция с теми же координатами.
+    */
    private copyPosition(position: NodePosition): NodePosition {
       return { x: position.x, y: position.y };
    }
 
+   /**
+    * Проверяет, что позиция содержит конечные числовые координаты.
+    *
+    * @param {NodePosition | undefined} position - проверяемая позиция.
+    * @returns {boolean} - true, если позиция пригодна для использования.
+    */
    private isValidPosition(position: NodePosition | undefined): position is NodePosition {
       return typeof position?.x === 'number' && Number.isFinite(position.x) &&
          typeof position.y === 'number' && Number.isFinite(position.y);
    }
 
+   /**
+    * Возвращает localStorage, если он доступен в текущем окружении.
+    *
+    * @returns {Storage | null} - объект localStorage или null.
+    */
    private getStorage(): Storage | null {
       return typeof localStorage === 'undefined' ? null : localStorage;
    }

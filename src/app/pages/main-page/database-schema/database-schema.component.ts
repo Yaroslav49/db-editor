@@ -20,6 +20,7 @@ import {
    NodePosition
 } from '@swimlane/ngx-graph';
 import { Subject } from 'rxjs';
+import { DatabaseSchemaLayoutService, GraphPoint } from '../../../services/database-schema/database-schema-layout.service';
 import { DatabaseSchemaService } from '../../../services/database-schema/database-schema.service';
 import { DataTypeService } from '../../../services/data-types/data-type.service';
 import { DatabaseSchemaRelationship } from '../../../shared/model/database-schema/database-schema-relationship.model';
@@ -39,11 +40,6 @@ interface DatabaseSchemaLink extends Edge {
    data: DatabaseSchemaLinkData;
 }
 
-interface GraphPoint {
-   x: number;
-   y: number;
-}
-
 type GraphNodeEndpoint = string | { id: string };
 
 @Component({
@@ -56,6 +52,7 @@ type GraphNodeEndpoint = string | { id: string };
 export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
    private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
    private readonly changeDetectorRef = inject(ChangeDetectorRef);
+   private readonly databaseSchemaLayoutService = inject(DatabaseSchemaLayoutService);
    private readonly databaseSchemaService = inject(DatabaseSchemaService);
    private readonly dataTypeService = inject(DataTypeService);
 
@@ -151,7 +148,7 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
          return '0 0';
       }
 
-      return this.getOffsetPointPosition(points[0], points[1], this.cardinalityLabelOffset);
+      return this.databaseSchemaLayoutService.getSourceCardinalityPosition(points, this.cardinalityLabelOffset);
    }
 
    protected getTargetCardinalityPosition(link: Edge): string {
@@ -161,17 +158,13 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
          return '0 0';
       }
 
-      return this.getOffsetPointPosition(points[points.length - 1], points[points.length - 2], this.cardinalityLabelOffset);
+      return this.databaseSchemaLayoutService.getTargetCardinalityPosition(points, this.cardinalityLabelOffset);
    }
 
    protected getCenteredLinkPath(link: Edge): string {
       const points = this.getLinkPoints(link);
 
-      if (points.length === 0) {
-         return link.line ?? '';
-      }
-
-      return this.getPathFromPoints(points);
+      return this.databaseSchemaLayoutService.getCenteredLinkPath(link, points);
    }
 
    private getLinkPoints(link: Edge): GraphPoint[] {
@@ -179,7 +172,7 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
       const targetNode = this.getNodeById(link.target);
 
       return sourceNode && targetNode
-         ? this.buildLinkRoute(sourceNode, targetNode)
+         ? this.databaseSchemaLayoutService.buildLinkRoute(sourceNode, targetNode)
          : [];
    }
 
@@ -220,82 +213,8 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
       const targetNode = this.getGraphNodeByEndpoint(graph, edge.target);
 
       edge.points = sourceNode && targetNode
-         ? this.buildLinkRoute(sourceNode, targetNode)
+         ? this.databaseSchemaLayoutService.buildLinkRoute(sourceNode, targetNode)
          : [];
-   }
-
-   private buildLinkRoute(sourceNode: Node, targetNode: Node): GraphPoint[] {
-      if (!sourceNode.position || !sourceNode.dimension || !targetNode.position || !targetNode.dimension) {
-         return [];
-      }
-
-      const deltaX = targetNode.position.x - sourceNode.position.x;
-      const deltaY = targetNode.position.y - sourceNode.position.y;
-
-      return Math.abs(deltaY) > Math.abs(deltaX)
-         ? this.buildVerticalLinkRoute(sourceNode, targetNode)
-         : this.buildHorizontalLinkRoute(sourceNode, targetNode);
-   }
-
-   private buildHorizontalLinkRoute(sourceNode: Node, targetNode: Node): GraphPoint[] {
-      const direction = sourceNode.position!.x <= targetNode.position!.x ? 1 : -1;
-      const source = {
-         x: sourceNode.position!.x + direction * sourceNode.dimension!.width / 2,
-         y: sourceNode.position!.y
-      };
-      const target = {
-         x: targetNode.position!.x - direction * targetNode.dimension!.width / 2,
-         y: targetNode.position!.y
-      };
-      const middleX = source.x + (target.x - source.x) / 2;
-
-      return [
-         source,
-         { x: middleX, y: source.y },
-         { x: middleX, y: target.y },
-         target
-      ];
-   }
-
-   private buildVerticalLinkRoute(sourceNode: Node, targetNode: Node): GraphPoint[] {
-      const direction = sourceNode.position!.y <= targetNode.position!.y ? 1 : -1;
-      const source = {
-         x: sourceNode.position!.x,
-         y: sourceNode.position!.y + direction * sourceNode.dimension!.height / 2
-      };
-      const target = {
-         x: targetNode.position!.x,
-         y: targetNode.position!.y - direction * targetNode.dimension!.height / 2
-      };
-      const middleY = source.y + (target.y - source.y) / 2;
-
-      return [
-         source,
-         { x: source.x, y: middleY },
-         { x: target.x, y: middleY },
-         target
-      ];
-   }
-
-   private getPathFromPoints(points: GraphPoint[]): string {
-      const [firstPoint, ...restPoints] = points;
-
-      return [
-         `M ${firstPoint.x} ${firstPoint.y}`,
-         ...restPoints.map(point => `L ${point.x} ${point.y}`)
-      ].join(' ');
-   }
-
-   private getOffsetPointPosition(point: GraphPoint, directionPoint: GraphPoint, offset: number): string {
-      const deltaX = directionPoint.x - point.x;
-      const deltaY = directionPoint.y - point.y;
-      const length = Math.hypot(deltaX, deltaY);
-
-      if (length === 0) {
-         return `${point.x} ${point.y}`;
-      }
-
-      return `${point.x + deltaX / length * offset} ${point.y + deltaY / length * offset}`;
    }
 
    private getGraphNodeByEndpoint(graph: Graph, endpoint: GraphNodeEndpoint): Node | undefined {
