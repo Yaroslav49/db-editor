@@ -4,6 +4,7 @@ import {
    ChangeDetectorRef,
    Component,
    computed,
+   effect,
    ElementRef,
    inject,
    OnDestroy,
@@ -16,6 +17,7 @@ import {
    Graph,
    Layout,
    NgxGraphModule,
+   NgxGraphStates,
    Node,
    NodePosition
 } from '@swimlane/ngx-graph';
@@ -26,6 +28,7 @@ import { DataTypeService } from '../../../services/data-types/data-type.service'
 import { DatabaseSchemaRelationship } from '../../../shared/model/database-schema/database-schema-relationship.model';
 import { TableDetails } from '../../../shared/model/tables/table-details.model';
 import { DatabaseTableNodeComponent, DatabaseTableNodeData } from './database-table-node/database-table-node.component';
+import { TuiLoader } from '@taiga-ui/core';
 
 interface DatabaseSchemaNode extends Node {
    data: DatabaseTableNodeData;
@@ -41,10 +44,15 @@ interface DatabaseSchemaLink extends Edge {
 }
 
 type GraphNodeEndpoint = string | { id: string };
+type GraphStateChangeEvent = { state: NgxGraphStates };
 
 @Component({
    selector: 'app-database-schema',
-   imports: [NgxGraphModule, DatabaseTableNodeComponent],
+   imports: [
+      NgxGraphModule, 
+      DatabaseTableNodeComponent,
+      TuiLoader,
+   ],
    templateUrl: './database-schema.component.html',
    styleUrl: './database-schema.component.css',
    changeDetection: ChangeDetectionStrategy.OnPush
@@ -69,6 +77,7 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
 
    protected view: [number, number] = [900, 520];
    protected readonly containerWidth = signal(this.view[0]);
+   protected readonly graphReady = signal(false);
    protected readonly update$ = new Subject<void>();
    protected readonly schema = this.databaseSchemaService.schema;
    protected readonly tablePositions = this.databaseSchemaService.tablePositions;
@@ -107,12 +116,24 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
 
    protected readonly links = computed<DatabaseSchemaLink[]>(() =>
       (this.schema()?.relationships ?? []).map(relationship => ({
-         id: String(relationship.id),
+         id: `relationship-${relationship.id}`,
          source: String(relationship.mainTable.id),
          target: String(relationship.subTable.id),
          data: this.getCardinalityLabels(relationship)
       }))
    );
+
+   public constructor() {
+      effect(() => {
+         const schema = this.schema();
+
+         this.containerWidth();
+         this.tablePositions();
+         schema?.tables.length;
+         schema?.relationships.length;
+         this.graphReady.set(false);
+      });
+   }
 
    public ngAfterViewInit(): void {
       this.resizeObserver = new ResizeObserver(([entry]) => {
@@ -127,6 +148,11 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
             return;
          }
 
+         if (this.view[0] === width && this.view[1] === height) {
+            return;
+         }
+
+         this.graphReady.set(false);
          this.view = [width, height];
          this.containerWidth.set(width);
          this.changeDetectorRef.markForCheck();
@@ -139,6 +165,16 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
    public ngOnDestroy(): void {
       this.resizeObserver?.disconnect();
       this.update$.complete();
+   }
+
+   protected onGraphStateChange(event: GraphStateChangeEvent): void {
+      console.log('on graph event', event);
+      if (event.state !== NgxGraphStates.Output) {
+         return;
+      }
+
+      this.graphReady.set(true);
+      this.changeDetectorRef.markForCheck();
    }
 
    protected getSourceCardinalityPosition(link: Edge): string {
@@ -242,7 +278,15 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
          return;
       }
 
-      this.databaseSchemaService.updateTablePosition(tableId, this.copyPosition(node.position));
+      const nextPosition = this.copyPosition(node.position);
+      const currentPosition = this.tablePositions()[tableId];
+
+      if (this.arePositionsEqual(currentPosition, nextPosition)) {
+         return;
+      }
+
+      this.graphReady.set(false);
+      this.databaseSchemaService.updateTablePosition(tableId, nextPosition);
    }
 
    private isValidPosition(position: NodePosition | undefined): position is NodePosition {
@@ -256,6 +300,10 @@ export class DatabaseSchemaComponent implements AfterViewInit, OnDestroy {
       return position
          ? { x: position.x, y: position.y }
          : undefined;
+   }
+
+   private arePositionsEqual(first: NodePosition | undefined, second: NodePosition | undefined): boolean {
+      return first?.x === second?.x && first?.y === second?.y;
    }
 
    private getAdaptiveTableWidth(tables: TableDetails[], containerWidth: number): number {

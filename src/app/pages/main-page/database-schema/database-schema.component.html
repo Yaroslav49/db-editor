@@ -1,6 +1,7 @@
 <div class="database-schema">
    <ngx-graph
       class="chart-container schema-graph"
+      [class.schema-graph-ready]="graphReady()"
       [view]="view"
       [nodes]="nodes()"
       [links]="links()"
@@ -12,6 +13,7 @@
       [autoCenter]="false"
       [autoZoom]="false"
       [animate]="false"
+      (stateChange)="onGraphStateChange($event)"
    >
       <ng-template #nodeTemplate let-node>
          <svg:g class="node">
@@ -46,4 +48,13 @@
          </svg:g>
       </ng-template>
    </ngx-graph>
+
+   @if (schema() && !graphReady()) {
+      <tui-loader 
+         size="l"
+         textContent="Загрузка"
+         [showLoader]="true"
+         [overlay]="true"
+      ></tui-loader>
+   }
 </div>

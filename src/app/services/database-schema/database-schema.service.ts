@@ -183,6 +183,12 @@ export class DatabaseSchemaService {
          return;
       }
 
+      const currentPosition = this.tablePositionsSignal()[tableId];
+
+      if (this.arePositionsEqual(currentPosition, position)) {
+         return;
+      }
+
       const positions = {
          ...this.tablePositionsSignal(),
          [tableId]: this.copyPosition(position)
@@ -551,6 +557,10 @@ export class DatabaseSchemaService {
     */
    private copyPosition(position: NodePosition): NodePosition {
       return { x: position.x, y: position.y };
+   }
+
+   private arePositionsEqual(first: NodePosition | undefined, second: NodePosition | undefined): boolean {
+      return first?.x === second?.x && first?.y === second?.y;
    }
 
    /**

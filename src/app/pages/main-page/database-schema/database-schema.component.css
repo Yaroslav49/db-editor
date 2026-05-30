@@ -24,6 +24,11 @@
    display: block;
    width: 100%;
    height: 100%;
+   visibility: hidden;
+}
+
+.schema-graph-ready {
+   visibility: visible;
 }
 
 .schema-node-content {
@@ -48,5 +53,4 @@
    paint-order: stroke;
    stroke: white;
    stroke-width: 0.25rem;
-
 }
