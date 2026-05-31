@@ -50,7 +50,8 @@
    </ngx-graph>
 
    @if (schema() && !graphReady()) {
-      <tui-loader 
+      <tui-loader
+         class="schema-loader"
          size="l"
          textContent="Загрузка"
          [showLoader]="true"

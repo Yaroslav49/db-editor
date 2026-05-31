@@ -21,6 +21,7 @@ import {
    Node,
    NodePosition
 } from '@swimlane/ngx-graph';
+import { TuiLoader } from '@taiga-ui/core/components/loader';
 import { Subject } from 'rxjs';
 import { DatabaseSchemaLayoutService, GraphPoint } from '../../../services/database-schema/database-schema-layout.service';
 import { DatabaseSchemaService } from '../../../services/database-schema/database-schema.service';
@@ -28,7 +29,6 @@ import { DataTypeService } from '../../../services/data-types/data-type.service'
 import { DatabaseSchemaRelationship } from '../../../shared/model/database-schema/database-schema-relationship.model';
 import { TableDetails } from '../../../shared/model/tables/table-details.model';
 import { DatabaseTableNodeComponent, DatabaseTableNodeData } from './database-table-node/database-table-node.component';
-import { TuiLoader } from '@taiga-ui/core';
 
 interface DatabaseSchemaNode extends Node {
    data: DatabaseTableNodeData;
@@ -49,9 +49,9 @@ type GraphStateChangeEvent = { state: NgxGraphStates };
 @Component({
    selector: 'app-database-schema',
    imports: [
-      NgxGraphModule, 
-      DatabaseTableNodeComponent,
+      NgxGraphModule,
       TuiLoader,
+      DatabaseTableNodeComponent,
    ],
    templateUrl: './database-schema.component.html',
    styleUrl: './database-schema.component.css',

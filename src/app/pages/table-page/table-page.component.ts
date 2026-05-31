@@ -158,7 +158,7 @@ export class TablePageComponent implements OnInit {
             return;
          }
 
-         this.alertService.showError('Не удалось переименовать таблицу');
+         this.alertService.showError(result.error || 'Не удалось переименовать таблицу');
          this.cancelEditTableName();
       });
    }
@@ -253,7 +253,7 @@ export class TablePageComponent implements OnInit {
          const createdSuccessfully = results.every(result => result.status === 'ok' && result.data);
 
          if (!createdSuccessfully) {
-            this.alertService.showError('Не удалось создать атрибуты');
+            this.alertService.showError(this.getFirstError(results) || 'Не удалось создать атрибуты');
             return;
          }
 
@@ -521,8 +521,12 @@ export class TablePageComponent implements OnInit {
             return;
          }
 
-         this.alertService.showError('Не удалось сохранить атрибуты');
+         this.alertService.showError(result.error || 'Не удалось сохранить атрибуты');
       });
+   }
+
+   private getFirstError(results: Array<{ error?: string }>): string | null {
+      return results.find(result => result.error)?.error ?? null;
    }
 
    private updateAttributeChangesState() {

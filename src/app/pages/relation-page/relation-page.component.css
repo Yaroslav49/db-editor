@@ -93,6 +93,13 @@
    font-size: var(--normal-font-size);
 }
 
+.relation-error {
+   color: #bf3b3b;
+   font-family: var(--main-font);
+   font-size: 1rem;
+   line-height: 1.25rem;
+}
+
 .attributes-block {
    display: flex;
    flex-direction: column;

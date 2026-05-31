@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TuiAutoFocus, TuiStringHandler, TuiStringMatcher } from '@taiga-ui/cdk';
 import { TuiButton, TuiIcon, TuiLabel } from '@taiga-ui/core';
@@ -73,15 +73,23 @@ export class RelationPageComponent implements OnInit {
    protected readonly actionOptions = ACTION_OPTIONS;
 
    protected relationshipNameDraft = 'Новое отношение';
-   protected selectedMainTable: Table | null = null;
-   protected selectedSubTable: Table | null = null;
-   protected selectedCardinality = CARDINALITY_OPTIONS[1];
    protected selectedOnUpdateOption = ACTION_OPTIONS[0];
    protected selectedOnDeleteOption = ACTION_OPTIONS[0];
-   protected readonly mainAttributeControl = new FormControl<TableAttribute | string | null>(null);
-   protected readonly subAttributeControl = new FormControl<TableAttribute | string | null>(null);
-   protected selectedMainAttributes: TableAttribute[] = [];
-   protected selectedSubAttributes: TableAttribute[] = [];
+   protected readonly relationForm = new FormGroup({
+      mainTable: new FormControl<Table | null>(null, Validators.required),
+      subTable: new FormControl<Table | null>(null, Validators.required),
+      mainAttributeInput: new FormControl<TableAttribute | string | null>(null),
+      subAttributeInput: new FormControl<TableAttribute | string | null>(null),
+      mainAttributes: new FormControl<TableAttribute[]>([], {
+         nonNullable: true,
+         validators: Validators.required
+      }),
+      subAttributes: new FormControl<TableAttribute[]>([], {
+         nonNullable: true,
+         validators: Validators.required
+      }),
+      cardinality: new FormControl<RelationshipOption | null>(null, Validators.required),
+   });
 
    protected readonly stringifyTable: TuiStringHandler<Table> = table => table?.name ?? '';
    protected readonly stringifyAttribute: TuiStringHandler<TableAttribute> = attribute => attribute?.name ?? '';
@@ -92,6 +100,7 @@ export class RelationPageComponent implements OnInit {
       search.trim().length > 0 && stringify(attribute).toLowerCase() === search.trim().toLowerCase();
 
    public ngOnInit(): void {
+      this.watchRelationForm();
       this.watchAttributeComboboxes();
 
       this.activatedRoute.params
@@ -183,9 +192,34 @@ export class RelationPageComponent implements OnInit {
       );
    }
 
-   protected onMainTableChange(table: Table | null) {
-      this.selectedMainTable = table;
-      this.selectedMainAttributes = [];
+   protected removeMainAttribute(attributeId: number) {
+      this.updateMainAttributesControl(
+         this.relationForm.controls.mainAttributes.value.filter(attribute => attribute.id !== attributeId),
+         true
+      );
+   }
+
+   protected removeSubAttribute(attributeId: number) {
+      this.updateSubAttributesControl(
+         this.relationForm.controls.subAttributes.value.filter(attribute => attribute.id !== attributeId),
+         true
+      );
+   }
+
+   protected getMainAttributes(): TableAttribute[] {
+      return this.relationForm.controls.mainAttributes.value;
+   }
+
+   protected getSubAttributes(): TableAttribute[] {
+      return this.relationForm.controls.subAttributes.value;
+   }
+
+   protected getSelectedCardinality(): RelationshipOption {
+      return this.relationForm.controls.cardinality.value ?? CARDINALITY_OPTIONS[1];
+   }
+
+   private onMainTableChange(table: Table | null) {
+      this.updateMainAttributesControl([], true);
       this.resetMainAttributeControl();
       this.mainTableAttributes.set([]);
 
@@ -194,9 +228,8 @@ export class RelationPageComponent implements OnInit {
       }
    }
 
-   protected onSubTableChange(table: Table | null) {
-      this.selectedSubTable = table;
-      this.selectedSubAttributes = [];
+   private onSubTableChange(table: Table | null) {
+      this.updateSubAttributesControl([], true);
       this.resetSubAttributeControl();
       this.subTableAttributes.set([]);
 
@@ -205,17 +238,15 @@ export class RelationPageComponent implements OnInit {
       }
    }
 
-   protected removeMainAttribute(attributeId: number) {
-      this.selectedMainAttributes = this.selectedMainAttributes.filter(attribute => attribute.id !== attributeId);
-   }
-
-   protected removeSubAttribute(attributeId: number) {
-      this.selectedSubAttributes = this.selectedSubAttributes.filter(attribute => attribute.id !== attributeId);
-   }
-
    protected saveRelationship() {
       const schemeId = this.schemeId();
       const relationshipId = this.relationshipId();
+
+      if (this.relationForm.invalid) {
+         this.relationForm.markAllAsTouched();
+         return;
+      }
+
       const payload = this.toSaveRequest();
 
       if (schemeId == null || !payload) {
@@ -229,7 +260,7 @@ export class RelationPageComponent implements OnInit {
                return;
             }
 
-            this.alertService.showError('Не удалось создать отношение');
+            this.alertService.showError(result.error || 'Не удалось создать отношение');
          });
          return;
       }
@@ -241,7 +272,7 @@ export class RelationPageComponent implements OnInit {
             return;
          }
 
-         this.alertService.showError('Не удалось сохранить отношение');
+         this.alertService.showError(result.error || 'Не удалось сохранить отношение');
       });
    }
 
@@ -261,15 +292,17 @@ export class RelationPageComponent implements OnInit {
       this.relationshipId.set(null);
       this.relationshipService.clearCurrentRelationship();
       this.relationshipNameDraft = 'Новое отношение';
-      this.selectedCardinality = CARDINALITY_OPTIONS[1];
       this.selectedOnDeleteOption = ACTION_OPTIONS[0];
       this.selectedOnUpdateOption = ACTION_OPTIONS[0];
-      this.selectedMainAttributes = [];
-      this.selectedSubAttributes = [];
-      this.resetMainAttributeControl();
-      this.resetSubAttributeControl();
-      this.selectedMainTable = null;
-      this.selectedSubTable = null;
+      this.relationForm.reset({
+         mainTable: null,
+         subTable: null,
+         mainAttributeInput: null,
+         subAttributeInput: null,
+         mainAttributes: [],
+         subAttributes: [],
+         cardinality: null,
+      }, { emitEvent: false });
       this.mainTableAttributes.set([]);
       this.subTableAttributes.set([]);
    }
@@ -310,12 +343,16 @@ export class RelationPageComponent implements OnInit {
          if (result.status === 'ok' && result.data) {
             if (target === 'main') {
                this.mainTableAttributes.set(result.data.attributes);
-               this.selectedMainAttributes = this.resolveSelectedAttributes(this.selectedMainAttributes, result.data.attributes);
+               this.updateMainAttributesControl(
+                  this.resolveSelectedAttributes(this.relationForm.controls.mainAttributes.value, result.data.attributes)
+               );
                return;
             }
 
             this.subTableAttributes.set(result.data.attributes);
-            this.selectedSubAttributes = this.resolveSelectedAttributes(this.selectedSubAttributes, result.data.attributes);
+            this.updateSubAttributesControl(
+               this.resolveSelectedAttributes(this.relationForm.controls.subAttributes.value, result.data.attributes)
+            );
             return;
          }
 
@@ -324,16 +361,25 @@ export class RelationPageComponent implements OnInit {
    }
 
    private applyRelationship(relationship: RelationshipDetails) {
+      const cardinality = this.findOption(CARDINALITY_OPTIONS, relationship.cardinality?.id) ?? CARDINALITY_OPTIONS[1];
+      const mainTable = this.findTable(relationship.mainTable.id) ?? relationship.mainTable;
+      const subTable = this.findTable(relationship.subTable.id) ?? relationship.subTable;
+      const mainAttributes = relationship.attributes.main.map(attribute => ({ ...attribute, typeId: 0, isPk: false, nullable: false, unique: false, size: 0 }));
+      const subAttributes = relationship.attributes.slaves.map(attribute => ({ ...attribute, typeId: 0, isPk: false, nullable: false, unique: false, size: 0 }));
+
       this.relationshipNameDraft = relationship.name;
-      this.selectedCardinality = this.findOption(CARDINALITY_OPTIONS, relationship.cardinality?.id) ?? CARDINALITY_OPTIONS[1];
       this.selectedOnDeleteOption = this.findOption(ACTION_OPTIONS, relationship.onDeleteOption?.id) ?? ACTION_OPTIONS[0];
       this.selectedOnUpdateOption = this.findOption(ACTION_OPTIONS, relationship.onUpdateOption?.id) ?? ACTION_OPTIONS[0];
-      this.selectedMainTable = this.findTable(relationship.mainTable.id) ?? relationship.mainTable;
-      this.selectedSubTable = this.findTable(relationship.subTable.id) ?? relationship.subTable;
-      this.selectedMainAttributes = relationship.attributes.main.map(attribute => ({ ...attribute, typeId: 0, isPk: false, nullable: false, unique: false, size: 0 }));
-      this.selectedSubAttributes = relationship.attributes.slaves.map(attribute => ({ ...attribute, typeId: 0, isPk: false, nullable: false, unique: false, size: 0 }));
-      this.resetMainAttributeControl();
-      this.resetSubAttributeControl();
+      this.relationForm.patchValue({
+         mainTable,
+         subTable,
+         mainAttributeInput: null,
+         subAttributeInput: null,
+         mainAttributes,
+         subAttributes,
+         cardinality,
+      }, { emitEvent: false });
+      this.relationForm.markAsUntouched();
 
       this.loadTableAttributes(relationship.mainTable.id, 'main');
       this.loadTableAttributes(relationship.subTable.id, 'sub');
@@ -341,27 +387,32 @@ export class RelationPageComponent implements OnInit {
 
    private toSaveRequest(): SaveRelationshipRequest | null {
       const name = this.relationshipNameDraft.trim() || this.currentRelationship()?.name?.trim();
+      const mainTable = this.relationForm.controls.mainTable.value;
+      const subTable = this.relationForm.controls.subTable.value;
+      const cardinality = this.getSelectedCardinality();
+      const mainAttributes = this.relationForm.controls.mainAttributes.value;
+      const subAttributes = this.relationForm.controls.subAttributes.value;
 
       if (!name) {
          this.alertService.showError('Имя отношения не может быть пустым');
          return null;
       }
 
-      if (!this.selectedMainTable || !this.selectedSubTable) {
+      if (!mainTable || !subTable) {
          this.alertService.showError('Выберите таблицы отношения');
          return null;
       }
 
       return {
          name,
-         mainTableId: this.selectedMainTable.id,
-         subTableId: this.selectedSubTable.id,
-         cardinalityId: this.selectedCardinality.id,
+         mainTableId: mainTable.id,
+         subTableId: subTable.id,
+         cardinalityId: cardinality.id,
          onDeleteOptionId: this.selectedOnDeleteOption.id,
          onUpdateOptionId: this.selectedOnUpdateOption.id,
          attributes: {
-            main: this.selectedMainAttributes.map(attribute => attribute.id),
-            slaves: this.selectedSubAttributes.map(attribute => attribute.id)
+            main: mainAttributes.map(attribute => attribute.id),
+            slaves: subAttributes.map(attribute => attribute.id)
          }
       };
    }
@@ -385,23 +436,53 @@ export class RelationPageComponent implements OnInit {
    }
 
    private addMainAttribute(attribute: TableAttribute) {
-      if (!this.selectedMainAttributes.some(item => item.id === attribute.id)) {
-         this.selectedMainAttributes = [...this.selectedMainAttributes, attribute];
+      const attributes = this.relationForm.controls.mainAttributes.value;
+
+      if (!attributes.some(item => item.id === attribute.id)) {
+         this.updateMainAttributesControl([...attributes, attribute], true);
       }
 
       this.resetMainAttributeControl();
    }
 
    private addSubAttribute(attribute: TableAttribute) {
-      if (!this.selectedSubAttributes.some(item => item.id === attribute.id)) {
-         this.selectedSubAttributes = [...this.selectedSubAttributes, attribute];
+      const attributes = this.relationForm.controls.subAttributes.value;
+
+      if (!attributes.some(item => item.id === attribute.id)) {
+         this.updateSubAttributesControl([...attributes, attribute], true);
       }
 
       this.resetSubAttributeControl();
    }
 
+   private updateMainAttributesControl(attributes: TableAttribute[], markAsTouched = false) {
+      this.relationForm.controls.mainAttributes.setValue(attributes);
+
+      if (markAsTouched) {
+         this.relationForm.controls.mainAttributes.markAsTouched();
+      }
+   }
+
+   private updateSubAttributesControl(attributes: TableAttribute[], markAsTouched = false) {
+      this.relationForm.controls.subAttributes.setValue(attributes);
+
+      if (markAsTouched) {
+         this.relationForm.controls.subAttributes.markAsTouched();
+      }
+   }
+
+   private watchRelationForm() {
+      this.relationForm.controls.mainTable.valueChanges
+         .pipe(takeUntilDestroyed(this.destroyRef))
+         .subscribe(table => this.onMainTableChange(table));
+
+      this.relationForm.controls.subTable.valueChanges
+         .pipe(takeUntilDestroyed(this.destroyRef))
+         .subscribe(table => this.onSubTableChange(table));
+   }
+
    private watchAttributeComboboxes() {
-      this.mainAttributeControl.valueChanges
+      this.relationForm.controls.mainAttributeInput.valueChanges
          .pipe(takeUntilDestroyed(this.destroyRef))
          .subscribe(value => {
             if (this.isTableAttribute(value)) {
@@ -409,7 +490,7 @@ export class RelationPageComponent implements OnInit {
             }
          });
 
-      this.subAttributeControl.valueChanges
+      this.relationForm.controls.subAttributeInput.valueChanges
          .pipe(takeUntilDestroyed(this.destroyRef))
          .subscribe(value => {
             if (this.isTableAttribute(value)) {
@@ -419,11 +500,11 @@ export class RelationPageComponent implements OnInit {
    }
 
    private resetMainAttributeControl() {
-      this.mainAttributeControl.reset(null, { emitEvent: false });
+      this.relationForm.controls.mainAttributeInput.reset(null, { emitEvent: false });
    }
 
    private resetSubAttributeControl() {
-      this.subAttributeControl.reset(null, { emitEvent: false });
+      this.relationForm.controls.subAttributeInput.reset(null, { emitEvent: false });
    }
 
    private isTableAttribute(attribute: TableAttribute | string | null): attribute is TableAttribute {
